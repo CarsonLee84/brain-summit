@@ -207,7 +207,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 .lvbig .sp{height:min(42vh,360px);position:relative}
 .lvbig .meta{display:flex;justify-content:space-between;gap:16px;color:#c9d4f2;font-size:clamp(16px,1.8vw,22px)}
 @media(max-width:700px){.lvbig .mid{grid-template-columns:1fr}}
-.board{position:fixed;inset:0;z-index:60;background:#0b1f4b;color:#fff;padding:clamp(16px,2.6vw,40px);display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(12px,2vw,24px);overflow:hidden}
+.board{position:fixed;inset:0;z-index:60;background:#0b1f4b;color:#fff;padding:clamp(16px,2.6vw,40px);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:clamp(12px,2vw,24px);overflow:hidden}
 .board .bh{display:flex;align-items:center;gap:20px}.board .bh h2{font-size:clamp(24px,3vw,44px);flex:1}
 .board .bh p{margin:4px 0 0;color:#c9d4f2;font-size:clamp(14px,1.4vw,20px)}
 .board .bqr{background:#fff;border-radius:10px;padding:6px;width:clamp(70px,8vw,120px);flex:none}.board .bqr svg{width:100%;height:auto;display:block}
@@ -231,6 +231,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 @keyframes slideIn{0%{opacity:0;transform:translateX(-40px) scale(.96)}100%{opacity:1;transform:none}}
 .lvneed{position:absolute;inset:0;background:#0b1f4b;display:grid;place-content:center;gap:18px;text-align:center;font-size:clamp(20px,2.4vw,30px);cursor:default}
 .lvneed button{justify-self:center;background:#fff;color:#0b1f4b;border:0;font-size:20px;padding:0 28px;min-height:56px}
+.bscore{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:center;background:rgba(255,255,255,.06);border-radius:16px;padding:clamp(10px,1.4vw,20px) clamp(16px,2vw,28px);height:clamp(150px,24vh,240px)}
+.bscore .lbl{font-size:clamp(14px,1.3vw,19px);color:#c9d4f2}
+.bscore .n{font-family:"Red Hat Display",sans-serif;font-weight:900;font-size:clamp(60px,9vh,120px);line-height:.95;color:#fff;font-variant-numeric:tabular-nums}
+.bscore .d{font-size:clamp(16px,1.6vw,24px);font-weight:700}.bscore .up{color:#46d19f}.bscore .down{color:#ff8a80}
+.bscore .sp{position:relative;height:100%}.bscore .sp svg{position:absolute;inset:0;width:100%;height:100%}
+.bneed{position:absolute;inset:0;border-radius:16px;background:#14275c;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 20px;font-size:clamp(16px,1.6vw,24px);padding:12px}
+.bneed button{background:#fff;color:#0b1f4b;border:0}
 @keyframes fadeMv{0%,75%{opacity:1}100%{opacity:0}}
 @media(max-width:800px){.bcols{grid-template-columns:1fr;overflow:auto}.board .bqr{display:none}}
 @media(max-width:600px){.admin .grid{grid-template-columns:1fr}}
@@ -266,7 +273,9 @@ footer button{border:0;background:transparent;color:var(--mute);font-weight:500;
   <div class="lvneed" id="lvNeed" hidden><div>即時分數只有主持人看得到</div><div style="font-size:.7em;color:#c9d4f2">用主持人的 Google 帳號登入一次，之後這台電腦會記住</div><button type="button" id="lvLogin">主持人登入</button></div>
   <div class="meta"><span id="lvBigN">0 人作答</span><span>0 完全沒幫助 · 100 幫助非常大</span></div></div>
 <div class="board" id="board" hidden>
-  <div class="bh"><div><h2>2027 活動期待：即時排行榜</h2><p id="bSum">掃 QR code 進網站，到第 3 題幫你認同的按讚</p></div><div class="bqr" id="bQr"></div><button class="bx" id="bClose" type="button">關閉</button></div>
+  <div class="bh"><div><h2>Brain Summit 即時看板</h2><p id="bSum">掃 QR code 進網站，到第 3 題幫你認同的按讚</p></div><div class="bqr" id="bQr"></div><button class="bx" id="bClose" type="button">關閉</button></div>
+  <div class="bscore"><div><div class="lbl">1 · 2026 Brain Summit 對業績的幫助 · 即時平均（0–100）</div><div class="n" id="bScoreNum">–</div><div class="d" id="bScoreDelta"></div><div class="lbl" id="bScoreN">0 人作答</div></div><div class="sp" id="bSpark"></div>
+    <div class="bneed" id="bNeed" hidden><span>即時平均分數只有主持人看得到</span><button type="button" id="bLogin">主持人登入</button></div></div>
   <div class="bcols"><div class="bcol do"><h3><i></i>希望做的事</h3><div class="blist" id="b-do"></div><div class="bmore" id="bmore-do"></div></div>
   <div class="bcol dont"><h3><i></i>希望不要做的事</h3><div class="blist" id="b-dont"></div><div class="bmore" id="bmore-dont"></div></div></div>
 </div>
@@ -478,7 +487,7 @@ else {
     if (!user){ signInAnonymously(auth).catch(() => showErr("無法登入，請確認網路後重新整理。")); return; }
     me = user; isAdmin = !!user.email && user.emailVerified && ADMIN_EMAILS.includes(user.email.toLowerCase());
     $("#hostBtn").textContent = isAdmin ? "主持人登出" : "主持人登入";
-    $("#admin").hidden = !isAdmin; $("#lvNeed").hidden = isAdmin; if (isAdmin){ $("#adminWho").textContent = `已用 ${user.email} 登入`; renderQR(); }
+    $("#admin").hidden = !isAdmin; $("#lvNeed").hidden = isAdmin; $("#bNeed").hidden = isAdmin; if (isAdmin){ $("#adminWho").textContent = `已用 ${user.email} 登入`; renderQR(); }
     else if (user.email) showErr("這個 Google 帳號不是主持人，已改用一般身分。");
     if (LS.get("bs-named")) setName(myName); else openGate();
     unsubs.forEach(u => u()); unsubs = []; if (adminUnsub){ adminUnsub(); adminUnsub = null; }
@@ -515,7 +524,7 @@ function renderBoard(){
   boardSeen = true;
 }
 function openBoard(){
-  boardOpen = true; boardSeen = false; $("#board").hidden = false;
+  boardOpen = true; boardSeen = false; $("#board").hidden = false; $("#bNeed").hidden = isAdmin; requestAnimationFrame(drawSpark);
   if (typeof qrcode !== "undefined"){ const q = qrcode(0,"M"); q.addData(location.origin + location.pathname); q.make(); $("#bQr").innerHTML = q.createSvgTag({cellSize:4, margin:1, scalable:true}); }
   renderBoard();
 }
@@ -531,19 +540,19 @@ window.addEventListener("hashchange", () => { if (location.hash === "#board") op
 let lvShown = null, lvPrev = null, lvHist = [], lvAnim = 0;
 const RM = matchMedia("(prefers-reduced-motion:reduce)");
 function liveUpdate(r){
-  if (!r.n){ ["#lvNum","#lvBigNum"].forEach(q => $(q).textContent = "–"); $("#lvBigN").textContent = "0 人作答"; return; }
+  if (!r.n){ ["#lvNum","#lvBigNum","#bScoreNum"].forEach(q => $(q).textContent = "–"); $("#lvBigN").textContent = $("#bScoreN").textContent = "0 人作答"; return; }
   const target = r.mean, from = lvShown ?? target;
   if (lvPrev != null && target !== lvPrev){ const dlt = target - lvPrev, up = dlt > 0;
     const txt = `${up ? "▲" : "▼"} ${Math.abs(dlt).toFixed(1)}`;
-    [["#lvDelta"],["#lvBigDelta"]].forEach(([q]) => { const el = $(q); el.textContent = txt; el.className = "d " + (up ? "up" : "down"); }); }
+    [["#lvDelta"],["#lvBigDelta"],["#bScoreDelta"]].forEach(([q]) => { const el = $(q); el.textContent = txt; el.className = "d " + (up ? "up" : "down"); }); }
   if (lvHist.length === 0 || lvHist[lvHist.length-1] !== target) lvHist.push(target);
   if (lvHist.length > 300) lvHist.shift();
-  lvPrev = target; $("#lvBigN").textContent = `${r.n} 人作答`;
+  lvPrev = target; $("#lvBigN").textContent = $("#bScoreN").textContent = `${r.n} 人作答`;
   drawSpark(); tween(from, target);
 }
 function tween(a, b){
   cancelAnimationFrame(lvAnim);
-  const show = v => { lvShown = v; const t = v.toFixed(1); $("#lvNum").textContent = t; $("#lvBigNum").textContent = t; };
+  const show = v => { lvShown = v; const t = v.toFixed(1); $("#lvNum").textContent = t; $("#lvBigNum").textContent = t; $("#bScoreNum").textContent = t; };
   if (RM.matches || a === b){ show(b); return; }
   const t0 = performance.now(), dur = 1400, amp = Math.max(4, Math.abs(b-a)*0.9);
   const step = now => { const p = Math.min(1, (now - t0) / dur);
@@ -554,9 +563,9 @@ function tween(a, b){
   lvAnim = requestAnimationFrame(step);
 }
 function drawSpark(){
-  ["#lvSpark","#lvBigSpark"].forEach(q => { const box = $(q); if (!box || box.closest("[hidden]")) return;
+  ["#lvSpark","#lvBigSpark","#bSpark"].forEach(q => { const box = $(q); if (!box || box.closest("[hidden]")) return;
     const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
-    const big = q === "#lvBigSpark", pad = big ? 14 : 6, n = lvHist.length;
+    const big = q !== "#lvSpark", pad = big ? 14 : 6, n = lvHist.length;
     const x = i => pad + (n < 2 ? (W - 2*pad) : i * (W - 2*pad) / (n - 1)), y = v => pad + (100 - v) * (H - 2*pad) / 100;
     const pts = lvHist.map((v,i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
     const col = big ? "#ff4f8b" : "var(--mag)", grid = big ? "rgba(255,255,255,.18)" : "var(--line)";
@@ -564,7 +573,8 @@ function drawSpark(){
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${[0,50,100].map(g => `<line x1="${pad}" x2="${W-pad}" y1="${y(g)}" y2="${y(g)}" stroke="${grid}" stroke-dasharray="4 6"/>`).join("")}
       <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${big?5:2.5}" stroke-linejoin="round" stroke-linecap="round"/>${last}</svg>`; });
 }
-const lvRO = new ResizeObserver(drawSpark); lvRO.observe($("#lvSpark")); lvRO.observe($("#lvBigSpark"));
+const lvRO = new ResizeObserver(drawSpark); lvRO.observe($("#lvSpark")); lvRO.observe($("#lvBigSpark")); lvRO.observe($("#bSpark"));
+$("#bLogin").addEventListener("click", async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch(err){ showErr("主持人登入沒有完成：" + (err.code || "")); } });
 $("#lvBigBtn").addEventListener("click", () => openScore());
 function openScore(){ $("#lvBig").hidden = false; $("#lvNeed").hidden = isAdmin; requestAnimationFrame(drawSpark); }
 function closeScore(){ $("#lvBig").hidden = true; if (location.hash === "#score") history.replaceState(null, "", location.pathname); }
