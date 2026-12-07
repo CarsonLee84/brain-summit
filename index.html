@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain Summit 共創投票</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;900&family=Red+Hat+Text:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 內部 workshop 的現場工具，清楚、快、不囉嗦
+   IDEA: 會議現場的實驗室海報——深藍標題帶、白色作答面板、洋紅色只留給「結果」
+   PICTURE: 作答元件本身就是主角：大拉桿＋大數字、週末清單、即時排名榜
+   COLOUR/TYPE: oxford blue #0b1f4b、white、magenta #e0115f；Red Hat Display + Noto Sans TC
+   LAYOUT: 單欄 1040px，三個區塊依序往下，窄螢幕全部堆疊 */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#ffffff,#0f1a3a);--ink:light-dark(#0b1530,#e8ecf7);
+--mute:light-dark(#5a6480,#9aa5c4);--line:light-dark(#d7dceb,#22305a);--blue:#0b1f4b;--blue2:light-dark(#1d3a8a,#7d9bff);
+--mag:#e0115f;--magsoft:light-dark(#fde7ef,#3a0f24);--ok:light-dark(#11795a,#46d19f);--okbg:light-dark(#e3f5ee,#0c2c22);
+--warn:light-dark(#8a5a00,#f2c14e);--warnbg:light-dark(#fff3d6,#2f2508);--no:light-dark(#b3261e,#ff8a80);--nobg:light-dark(#fde8e6,#3a1311)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display","Noto Sans TC",sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.btn{background:var(--blue);color:#fff;border-color:var(--blue)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,16px)}
+.muted{color:var(--mute)}.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff;padding:28px 0 22px}
+.top .row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(30px,5vw,48px);font-weight:900}
+.top p{margin:8px 0 0;color:#c9d4f2;max-width:60ch}
+.who{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.1);border-radius:999px;padding:4px 4px 4px 14px}
+.who b{white-space:nowrap}.who button{min-height:36px;background:#fff;color:var(--blue);border:0;border-radius:999px;font-size:14px}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.nav a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.banner{background:var(--warnbg);color:var(--warn);padding:12px 16px;border-radius:10px;margin:16px 0 0;font-weight:500}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="row">
+      <div>
+        <h1>Brain Summit 共創投票</h1>
+        <p>回顧 2026、選 2027 的日期、一起寫下期待。大家的回答會即時更新。</p>
+      </div>
+      <div class="who" id="who" hidden><span>你是</span><b id="whoName">匿名</b><button id="renameBtn" type="button">改名</button></div>
+    </div>
+    <nav class="nav"><a href="#q1">1 · 2026 回顧</a><a href="#q2">2 · 2027 日期</a><a href="#q3">3 · 2027 期待</a></nav>
+    <div class="banner" id="cfgBanner" hidden>尚未設定 Firebase，網站目前無法儲存資料。</div>
+    <div class="banner" id="errBanner" hidden></div>
+  </div>
+</header>
+
+<style>
+.gate{position:fixed;inset:0;background:rgba(7,15,38,.72);display:grid;place-items:center;padding:16px;z-index:50}
+.gate .card{background:var(--panel);border-radius:16px;padding:28px;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.gate h2{font-size:26px;margin-bottom:8px}
+.gate input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--bg);margin:14px 0 6px}
+.gate .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.gate .acts button{flex:1 1 140px}
+</style>
+<div class="gate" id="gate" hidden>
+  <form class="card" id="gateForm">
+    <h2>先取個名字？</h2>
+    <div class="muted">名字會顯示在你寫的期待和選的日期旁邊。不想具名就直接按「匿名進入」。第 1 題永遠匿名。</div>
+    <input id="nameInput" maxlength="20" placeholder="例如：Carson、北區小王" autocomplete="nickname">
+    <div class="acts"><button class="btn" type="submit">用這個名字進入</button><button type="button" id="anonBtn">匿名進入</button></div>
+  </form>
+</div>
+
+<style>
+.sec{padding:clamp(28px,4vw,52px) 0 0}
+.sec h2{font-size:clamp(24px,3.4vw,34px);font-weight:900}
+.sec .lead{margin:8px 0 18px;color:var(--mute);max-width:70ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,32px)}
+.num{font-family:"Red Hat Display",sans-serif;font-weight:900;font-size:clamp(64px,12vw,120px);line-height:1;color:var(--blue2);font-variant-numeric:tabular-nums}
+.slider{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.ends{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute);margin-top:6px}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointer}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding:0 4px}
+.q1acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.stat{font-weight:500}
+.res{margin-top:24px;border-top:2px solid var(--mag);padding-top:20px}
+.res h3{font-size:22px;color:var(--mag)}
+.kpis{display:flex;flex-wrap:wrap;gap:28px;margin:14px 0 18px}
+.kpis div{font-size:14px;color:var(--mute)}.kpis b{display:block;font-family:"Red Hat Display",sans-serif;font-size:36px;color:var(--ink);line-height:1.1}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 6.5em;gap:12px;align-items:center;margin:8px 0}
+.bar .t{font-size:14px}.bar .tr{height:28px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar .f{height:100%;background:var(--mag);border-radius:6px;transition:width .6s ease}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+@media(max-width:600px){.slider{grid-template-columns:1fr;gap:4px}.num{order:-1}.bar{grid-template-columns:6.5em minmax(0,1fr) 5.5em;gap:8px}}
+</style>
+<main class="wrap">
+<section class="sec" id="q1">
+  <h2>1 · 2026 Brain Summit 對提升業績的幫助有多大？</h2>
+  <p class="lead">拉動拉桿：越往右代表幫助越大。送出後在主持人公布前都可以改。個別分數不會顯示名字，公布時只看統計。</p>
+  <div class="panel">
+    <div class="slider">
+      <div>
+        <input type="range" id="score" min="0" max="100" step="1" value="50" aria-label="幫助程度 0 到 100">
+        <div class="scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+        <div class="ends"><span>← 完全沒有幫助</span><span>幫助非常大 →</span></div>
+      </div>
+      <div class="num" id="scoreNum" aria-live="polite">50</div>
+    </div>
+    <div class="q1acts"><button class="btn" id="voteBtn" type="button">送出我的分數</button><span class="stat muted" id="voteStat">尚未送出</span></div>
+    <div class="res" id="results" hidden>
+      <h3>公布結果</h3>
+      <div class="kpis"><div><b id="rN">0</b>作答人數</div><div><b id="rMean">–</b>平均分數</div><div><b id="rMed">–</b>中位數</div></div>
+      <div id="rBars"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.wk{display:grid;grid-template-columns:auto minmax(0,1fr) 8.5em;gap:16px;align-items:start;padding:16px 0;border-top:1px solid var(--line)}
+.wk:first-child{border-top:0}
+.wk input{width:24px;height:24px;margin-top:4px;accent-color:var(--blue2);cursor:pointer}
+.wk label{cursor:pointer;display:block}
+.wk .d{font-family:"Red Hat Display",sans-serif;font-weight:700;font-size:20px;white-space:nowrap;margin-right:8px}
+.chip{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap;vertical-align:3px}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.maybe{background:var(--warnbg);color:var(--warn)}.chip.no{background:var(--nobg);color:var(--no)}
+.wk .why{margin:4px 0 0;color:var(--mute);font-size:15px}
+.wk .src{font-size:13px;margin-top:4px}.wk .src a{color:var(--blue2);margin-right:10px}
+.wk .names{font-size:13px;color:var(--mute);margin-top:6px}
+.tally{text-align:right}.tally b{font-family:"Red Hat Display",sans-serif;font-size:26px;font-variant-numeric:tabular-nums}
+.tally .tr{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:6px}.tally .f{height:100%;background:var(--blue2);transition:width .4s}
+.wk.top1 .tally b{color:var(--mag)}
+.sum{margin:0 0 14px;font-weight:500}
+@media(max-width:600px){.wk{grid-template-columns:auto minmax(0,1fr);gap:12px}.tally{grid-column:2;text-align:left;display:flex;gap:10px;align-items:center}.tally .tr{flex:1;margin:0}}
+</style>
+<section class="sec" id="q2">
+  <h2>2 · 2027 活動（兩天一夜）你哪些週末可以？</h2>
+  <p class="lead">可以複選，點了就自動儲存。每個週末後面標了已知的撞期或可辦的理由，右邊是目前勾選人數。</p>
+  <div class="panel">
+    <p class="sum" id="wkSum">還沒有人選日期。</p>
+    <div id="wkList"></div>
+  </div>
+</section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.col h3{font-size:22px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.col h3 i{font-style:normal;width:12px;height:12px;border-radius:3px;background:var(--ok)}.col.dont h3 i{background:var(--no)}
+.add{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.add textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);resize:vertical}
+.add .r{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.list{display:flex;flex-direction:column;gap:10px;position:relative}
+.it{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 12px 12px 10px}
+.it.mine{border-color:var(--blue2)}
+.it .rk{font-family:"Red Hat Display",sans-serif;font-weight:900;font-size:22px;color:var(--mute);text-align:center;line-height:1.3}
+.it:nth-child(-n+3) .rk{color:var(--mag)}
+.it .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+.it .by{font-size:13px;color:var(--mute);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.it .by .me{background:var(--blue2);color:var(--panel);border-radius:999px;padding:0 8px;font-weight:700}
+.it .by button{min-height:32px;padding:0 10px;font-size:13px;font-weight:500;color:var(--no);border-color:transparent;background:transparent}
+.like{display:flex;flex-direction:column;align-items:center;min-width:56px;padding:4px 8px;line-height:1.2}
+.like svg{width:20px;height:20px}.like b{font-variant-numeric:tabular-nums}
+.like.on{background:var(--magsoft);border-color:var(--mag);color:var(--mag)}
+.like:disabled{opacity:.55;cursor:default}
+.empty{color:var(--mute);padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+</style>
+<section class="sec" id="q3">
+  <h2>3 · 對 2027 活動的期待</h2>
+  <p class="lead">寫下希望做、希望不要做的事。看到認同的就按讚，讚數越高排越上面（同讚數先寫的在前）。不能幫自己按讚。</p>
+  <div class="cols">
+    <div class="panel col do"><h3><i></i>希望做的事</h3>
+      <form class="add" data-type="do"><textarea maxlength="200" placeholder="例如：多一點各區成功個案分享" aria-label="希望做的事"></textarea><div class="r"><span class="small muted">0/200</span><button class="btn" type="submit">送出</button></div></form>
+      <div class="list" id="list-do"></div></div>
+    <div class="panel col dont"><h3><i></i>希望不要做的事</h3>
+      <form class="add" data-type="dont"><textarea maxlength="200" placeholder="例如：不要整天都在聽課" aria-label="希望不要做的事"></textarea><div class="r"><span class="small muted">0/200</span><button class="btn" type="submit">送出</button></div></form>
+      <div class="list" id="list-dont"></div></div>
+  </div>
+</section>
+
+<style>
+.admin{margin-top:40px;border:2px solid var(--mag)}
+.admin h2{font-size:24px;color:var(--mag);margin-bottom:6px}
+.admin .grid{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;align-items:start;margin-top:12px}
+.admin .acts{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.qr{background:#fff;border-radius:12px;padding:10px;text-align:center;color:#0b1530}.qr svg{width:100%;height:auto;display:block}
+.qrbig{position:fixed;inset:0;background:#fff;z-index:60;display:grid;place-items:center;padding:24px;cursor:pointer}
+.qrbig svg{width:min(80vh,90vw);height:auto}.qrbig p{color:#0b1530;font-size:22px;text-align:center;margin:12px 0 0;overflow-wrap:anywhere}
+.big .it .tx{font-size:22px;line-height:1.45}
+@media(max-width:600px){.admin .grid{grid-template-columns:1fr}}
+footer{padding:40px 0 48px;text-align:center}
+footer button{border:0;background:transparent;color:var(--mute);font-weight:500;font-size:14px;text-decoration:underline}
+</style>
+<section class="panel admin" id="admin" hidden>
+  <h2>主持人控制台</h2>
+  <div class="muted small" id="adminWho"></div>
+  <div class="grid">
+    <div>
+      <div class="stat">第 1 題目前已有 <b id="aCount">0</b> 人送出分數。</div>
+      <div class="acts">
+        <button class="btn" id="revealBtn" type="button">公布第 1 題結果</button>
+        <button id="hideBtn" type="button">收回並重新開放作答</button>
+      </div>
+      <div class="acts">
+        <button id="bigBtn" type="button">第 3 題大字模式（投影用）</button>
+        <button id="csvBtn" type="button">複製第 2、3 題結果（CSV）</button>
+      </div>
+      <div class="muted small" id="adminMsg" aria-live="polite"></div>
+    </div>
+    <div><div class="qr" id="qr" title="點一下放大投影"></div><div class="small muted" style="text-align:center;margin-top:6px">點 QR code 可全螢幕投影</div></div>
+  </div>
+</section>
+</main>
+<div class="qrbig" id="qrBig" hidden></div>
+<footer><button id="hostBtn" type="button">主持人登入</button></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, serverTimestamp, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ===== 設定區：部署時填入 =====
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAWjmhskMbI8hXXEf9Ofu-3aUmcef0M6FU",
+  authDomain: "brain-summit-2027.firebaseapp.com",
+  projectId: "brain-summit-2027",
+  storageBucket: "brain-summit-2027.firebasestorage.app",
+  messagingSenderId: "39961336413",
+  appId: "1:39961336413:web:24642069159e01920d4bb4"
+};
+const ADMIN_EMAILS = ["pharm.leezh@gmail.com"];
+// =============================
+
+const WEEKENDS = [
+  {id:"0501", d:"5/1（六）– 5/2（日）", s:"no", why:"勞動節連假 4/30–5/2，加上 AAN 5/1–5 在華盛頓。"},
+  {id:"0508", d:"5/8（六）– 5/9（日）", s:"maybe", why:"5/9 是母親節。神經學會年會有可能落在這個週末（2027 日期待確認）。"},
+  {id:"0515", d:"5/15（六）– 5/16（日）", s:"maybe", why:"神經學會年會的另一個可能週末。"},
+  {id:"0522", d:"5/22（六）– 5/23（日）", s:"no", why:"家醫學會 5/23 研討會（台大國際會議中心）。小兒神經年會也可能落在這裡。"},
+  {id:"0529", d:"5/29（六）– 5/30（日）", s:"maybe", why:"小兒神經年會慣例在 5 月底：2023 年是 5/27–28，2026 年是 5/28。2027 年還沒公告。",
+    src:[["台灣兒童神經醫學會 公告","https://www.tcns.org.tw/OnePage.aspx?tid=19&id=431"],["學會首頁","https://www.tcns.org.tw/"]]},
+  {id:"0605", d:"6/5（六）– 6/6（日）", s:"ok", why:"沒查到撞期。小風險有兩個：Tau Global Conference 6/3–4 在東京，可能影響少數失智 KOL；動作障礙學會 2026 年在 6/6 辦過北部場 Meet with the Master。"},
+  {id:"0612", d:"6/12（六）– 6/13（日）", s:"no", why:"EAN 6/12–15 在瑞典哥德堡。兒少精神醫學會 2026 年年會是 6/13–14，2027 年可能落在同一週。",
+    src:[["EAN 2027","https://www.ean.org/congress2027/industry/important-information"],["兒少精神醫學會","https://www.tscap.org.tw/TW/News/ugC_News_Detail.asp?hidNewsCatID=33&hidNewsID=132"]]},
+  {id:"0619", d:"6/19（六）– 6/20（日）", s:"ok", why:"沒查到撞期，EAN 也已結束。"},
+  {id:"0626", d:"6/26（六）– 6/27（日）", s:"ok", why:"沒查到撞期。"}
+];
+const STATUS = {ok:"可舉辦", maybe:"待確認", no:"有衝突"};
+const BINS = [[0,20,"0–20 幾乎沒幫助"],[21,40,"21–40 幫助有限"],[41,60,"41–60 普通"],[61,80,"61–80 有幫助"],[81,100,"81–100 幫助很大"]];
+const BINS_SHORT = ["0–20","21–40","41–60","61–80","81–100"];
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const showErr = m => { const b=$("#errBanner"); b.textContent=m; b.hidden=!m; };
+
+let me = null, isAdmin = false, myName = LS.get("bs-name") || "";
+let state = {revealed:false, results:null}, myVote = null, avail = [], ideas = [], bigMode = false;
+let unsubs = [], adminUnsub = null;
+
+// ---------- 名字 ----------
+function setName(n){ myName = (n||"").trim().slice(0,20); LS.set("bs-name", myName); LS.set("bs-named","1");
+  $("#whoName").textContent = myName || "匿名"; $("#who").hidden = false; $("#gate").hidden = true;
+  if (me && myWeekends().length) saveAvail(myWeekends()); }
+$("#gateForm").addEventListener("submit", e => { e.preventDefault(); setName($("#nameInput").value); });
+$("#anonBtn").addEventListener("click", () => setName(""));
+$("#renameBtn").addEventListener("click", () => { $("#nameInput").value = myName; $("#gate").hidden = false; $("#nameInput").focus(); });
+
+// ---------- 第 1 題 ----------
+const range = $("#score");
+range.addEventListener("input", () => { $("#scoreNum").textContent = range.value; });
+$("#voteBtn").addEventListener("click", async () => {
+  if (!me) return; const score = Number(range.value); $("#voteBtn").disabled = true;
+  try { await setDoc(doc(db,"votes",me.uid), {score, updatedAt: serverTimestamp()}); myVote = score; renderQ1(); }
+  catch(e){ showErr("分數沒有送出：" + (state.revealed ? "主持人已公布結果，作答已關閉。" : "請重新整理後再試。")); }
+  finally { $("#voteBtn").disabled = state.revealed; }
+});
+function renderQ1(){
+  const st = $("#voteStat");
+  if (state.revealed) { st.textContent = myVote==null ? "結果已公布，作答已關閉。" : `你送出的是 ${myVote} 分。結果已公布，作答已關閉。`; }
+  else st.textContent = myVote==null ? "尚未送出" : `已送出 ${myVote} 分（公布前都可以改）`;
+  $("#voteBtn").disabled = state.revealed || !me; range.disabled = state.revealed;
+  $("#voteBtn").textContent = myVote==null ? "送出我的分數" : "更新我的分數";
+  const r = state.results; $("#results").hidden = !(state.revealed && r);
+  if (!(state.revealed && r)) return;
+  $("#rN").textContent = r.n; $("#rMean").textContent = r.n ? r.mean.toFixed(1) : "–"; $("#rMed").textContent = r.n ? r.median : "–";
+  $("#rBars").innerHTML = BINS.map((b,i) => { const c = r.bins[i]||0, p = r.n ? Math.round(c/r.n*100) : 0;
+    return `<div class="bar"><span class="t">${esc(b[2])}</span><div class="tr"><div class="f" style="width:${p}%"></div></div><span class="v">${p}%（${c} 人）</span></div>`; }).join("");
+  if (matchMedia("(max-width:600px)").matches) document.querySelectorAll("#rBars .t").forEach((t,i)=>t.textContent=BINS_SHORT[i]);
+}
+function computeResults(scores){
+  const n = scores.length, s = [...scores].sort((a,b)=>a-b);
+  const bins = BINS.map(([lo,hi]) => s.filter(x => x>=lo && x<=hi).length);
+  const mean = n ? s.reduce((a,b)=>a+b,0)/n : 0;
+  const median = n ? (n%2 ? s[(n-1)/2] : (s[n/2-1]+s[n/2])/2) : 0;
+  return {n, mean: Math.round(mean*10)/10, median, bins};
+}
+
+// ---------- 第 2 題 ----------
+function myWeekends(){ const m = avail.find(a => a.id === me?.uid); return m ? (m.weekends||[]) : []; }
+let saving = Promise.resolve();
+function saveAvail(list){
+  saving = saving.then(() => setDoc(doc(db,"availability",me.uid), {weekends:list, name: myName, updatedAt: serverTimestamp()}))
+    .catch(() => showErr("日期沒有儲存成功，請重新整理後再試。"));
+}
+function renderQ2(){
+  const mine = new Set(myWeekends()), counts = {}, names = {};
+  WEEKENDS.forEach(w => { counts[w.id]=0; names[w.id]=[]; });
+  avail.forEach(a => (a.weekends||[]).forEach(id => { if (id in counts){ counts[id]++; names[id].push(a.name || "匿名"); } }));
+  const max = Math.max(0, ...Object.values(counts)), people = avail.filter(a => (a.weekends||[]).length).length;
+  const tops = WEEKENDS.filter(w => max && counts[w.id] === max);
+  $("#wkSum").textContent = people ? `已有 ${people} 人選日期。目前最多人可以：${tops.map(w=>w.d).join("、")}（${max} 人）。` : "還沒有人選日期。";
+  $("#wkList").innerHTML = WEEKENDS.map(w => {
+    const c = counts[w.id], p = max ? Math.round(c/max*100) : 0;
+    const src = w.src ? `<div class="src">來源：${w.src.map(([t,u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>` : "";
+    const nm = names[w.id].length ? `<div class="names">${names[w.id].map(esc).join("、")}</div>` : "";
+    return `<div class="wk${max && c===max ? " top1":""}"><input type="checkbox" id="w${w.id}" data-id="${w.id}"${mine.has(w.id)?" checked":""}${me?"":" disabled"}>
+      <div><label for="w${w.id}"><span class="d">${esc(w.d)}</span><span class="chip ${w.s}">${STATUS[w.s]}</span></label><p class="why">${esc(w.why)}</p>${src}${nm}</div>
+      <div class="tally"><b>${c}</b><span class="small muted"> 人</span><div class="tr"><div class="f" style="width:${p}%"></div></div></div></div>`;
+  }).join("");
+}
+$("#wkList").addEventListener("change", e => {
+  if (!e.target.matches("input[type=checkbox]") || !me) return;
+  const set = new Set(myWeekends()); e.target.checked ? set.add(e.target.dataset.id) : set.delete(e.target.dataset.id);
+  const list = WEEKENDS.map(w=>w.id).filter(id => set.has(id));
+  const m = avail.find(a => a.id === me.uid); if (m) m.weekends = list; else avail.push({id:me.uid, name:myName, weekends:list});
+  renderQ2(); saveAvail(list);
+});
+
+// ---------- 第 3 題 ----------
+document.querySelectorAll("form.add").forEach(f => {
+  const ta = f.querySelector("textarea"), cnt = f.querySelector(".small");
+  ta.addEventListener("input", () => cnt.textContent = `${ta.value.length}/200`);
+  f.addEventListener("submit", async e => { e.preventDefault(); const text = ta.value.trim(); if (!text || !me) return;
+    const btn = f.querySelector("button"); btn.disabled = true;
+    try { await addDoc(collection(db,"ideas"), {text, type:f.dataset.type, authorName:myName, authorUid:me.uid, createdAt:serverTimestamp(), likedBy:[]});
+      ta.value = ""; cnt.textContent = "0/200"; }
+    catch(err){ showErr("沒有送出成功，請重新整理後再試。"); } finally { btn.disabled = false; } });
+});
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.4 5c2 0 3.6 1.1 4.6 2.6h2C14 6.1 15.6 5 17.6 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg>';
+function sortIdeas(list){ return list.sort((a,b) => (b.likedBy.length - a.likedBy.length) || (a.t - b.t)); }
+function renderQ3(){
+  ["do","dont"].forEach(type => {
+    const box = $("#list-"+type), before = new Map([...box.children].map(el => [el.dataset.id, el.getBoundingClientRect().top]));
+    const list = sortIdeas(ideas.filter(i => i.type === type));
+    if (!list.length){ box.innerHTML = `<div class="empty">還沒有人寫，來當第一個。</div>`; return; }
+    box.innerHTML = list.map((i,idx) => { const mine = me && i.authorUid === me.uid, liked = me && i.likedBy.includes(me.uid), del = mine || isAdmin;
+      return `<div class="it${mine?" mine":""}" data-id="${esc(i.id)}"><div class="rk">${idx+1}</div>
+        <div><div class="tx">${esc(i.text)}</div><div class="by"><span>${esc(i.authorName || "匿名")}</span>${mine?'<span class="me">我寫的</span>':""}${del?`<button type="button" data-del="${esc(i.id)}">刪除</button>`:""}</div></div>
+        <button type="button" class="like${liked?" on":""}" data-like="${esc(i.id)}" ${mine||!me?"disabled":""} aria-pressed="${liked?"true":"false"}" aria-label="按讚，目前 ${i.likedBy.length} 個讚">${HEART}<b>${i.likedBy.length}</b></button></div>`; }).join("");
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    [...box.children].forEach(el => { const old = before.get(el.dataset.id); if (old == null) return;
+      const dy = old - el.getBoundingClientRect().top; if (!dy) return;
+      el.animate([{transform:`translateY(${dy}px)`},{transform:"none"}], {duration:350, easing:"ease-out"}); });
+  });
+}
+const pendingDel = new Set();
+document.querySelector("#q3 .cols").addEventListener("click", async e => {
+  const lb = e.target.closest("[data-like]"), db_ = e.target.closest("[data-del]");
+  if (lb && me){ const i = ideas.find(x => x.id === lb.dataset.like); if (!i) return; const liked = i.likedBy.includes(me.uid);
+    lb.disabled = true;
+    try { await updateDoc(doc(db,"ideas",i.id), {likedBy: liked ? arrayRemove(me.uid) : arrayUnion(me.uid)}); }
+    catch(err){ showErr("按讚沒有成功，請再試一次。"); lb.disabled = false; } }
+  if (db_){ const id = db_.dataset.del;
+    if (!pendingDel.has(id)){ pendingDel.add(id); db_.textContent = "確定刪除？"; setTimeout(() => { pendingDel.delete(id); if (db_.isConnected) db_.textContent = "刪除"; }, 3000); return; }
+    try { await deleteDoc(doc(db,"ideas",id)); } catch(err){ showErr("刪除沒有成功。"); } }
+});
+
+// ---------- 主持人 ----------
+$("#hostBtn").addEventListener("click", async () => {
+  if (isAdmin){ await signOut(auth); return; }
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch(e){ showErr("主持人登入沒有完成：" + (e.code || "")); }
+});
+$("#revealBtn").addEventListener("click", async () => {
+  $("#adminMsg").textContent = "統計中…";
+  try { const snap = await getDocs(collection(db,"votes")); const scores = snap.docs.map(d => d.data().score).filter(x => typeof x === "number");
+    await setDoc(doc(db,"config","state"), {revealed:true, results:computeResults(scores), revealedAt:serverTimestamp()});
+    $("#adminMsg").textContent = `已公布（${scores.length} 人）。`; location.hash = "q1"; }
+  catch(e){ $("#adminMsg").textContent = "公布失敗：" + (e.code || e.message); }
+});
+$("#hideBtn").addEventListener("click", async () => {
+  try { await setDoc(doc(db,"config","state"), {revealed:false, results:null, revealedAt:null}); $("#adminMsg").textContent = "已收回，大家可以再作答。"; }
+  catch(e){ $("#adminMsg").textContent = "收回失敗：" + (e.code || e.message); }
+});
+$("#bigBtn").addEventListener("click", () => { bigMode = !bigMode; $("#q3").classList.toggle("big", bigMode); $("#bigBtn").textContent = bigMode ? "關閉大字模式" : "第 3 題大字模式（投影用）"; });
+$("#csvBtn").addEventListener("click", async () => {
+  const q = s => `"${String(s ?? "").replace(/"/g,'""')}"`;
+  const rows = [["類別","排名","內容","作者","讚數"].join(",")];
+  ["do","dont"].forEach(t => sortIdeas(ideas.filter(i=>i.type===t)).forEach((i,k) => rows.push([q(t==="do"?"希望做":"希望不要做"),k+1,q(i.text),q(i.authorName||"匿名"),i.likedBy.length].join(","))));
+  rows.push("", ["週末","狀態","可以的人數","名單"].join(","));
+  WEEKENDS.forEach(w => { const ns = avail.filter(a => (a.weekends||[]).includes(w.id)).map(a => a.name || "匿名");
+    rows.push([q(w.d),q(STATUS[w.s]),ns.length,q(ns.join("、"))].join(",")); });
+  try { await navigator.clipboard.writeText(String.fromCharCode(0xFEFF) + rows.join("\n")); $("#adminMsg").textContent = "已複製，可直接貼到 Excel。"; }
+  catch(e){ $("#adminMsg").textContent = "瀏覽器不允許複製。"; }
+});
+function renderQR(){
+  if (typeof qrcode === "undefined") return; const url = location.origin + location.pathname;
+  const q = qrcode(0,"M"); q.addData(url); q.make(); const svg = q.createSvgTag({cellSize:6, margin:2, scalable:true});
+  $("#qr").innerHTML = svg; $("#qrBig").innerHTML = svg + `<p>${esc(url)}</p>`;
+}
+$("#qr").addEventListener("click", () => $("#qrBig").hidden = false);
+$("#qrBig").addEventListener("click", () => $("#qrBig").hidden = true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#qrBig").hidden = true; });
+
+// ---------- 連線 ----------
+const configured = !String(FIREBASE_CONFIG.apiKey).startsWith("REPLACE");
+let app, auth, db;
+renderQ1(); renderQ2(); renderQ3();
+if (!configured) { $("#cfgBanner").hidden = false; }
+else {
+  app = initializeApp(FIREBASE_CONFIG); auth = getAuth(app); db = getFirestore(app);
+  const timer = setTimeout(() => showErr("連線比較慢，資料還在載入中…"), 10000);
+  onAuthStateChanged(auth, user => {
+    if (!user){ signInAnonymously(auth).catch(() => showErr("無法登入，請確認網路後重新整理。")); return; }
+    me = user; isAdmin = !!user.email && user.emailVerified && ADMIN_EMAILS.includes(user.email.toLowerCase());
+    $("#hostBtn").textContent = isAdmin ? "主持人登出" : "主持人登入";
+    $("#admin").hidden = !isAdmin; if (isAdmin){ $("#adminWho").textContent = `已用 ${user.email} 登入`; renderQR(); }
+    else if (user.email) showErr("這個 Google 帳號不是主持人，已改用一般身分。");
+    if (LS.get("bs-named")) setName(myName); else $("#gate").hidden = false;
+    unsubs.forEach(u => u()); unsubs = []; if (adminUnsub){ adminUnsub(); adminUnsub = null; }
+    myVote = null;
+    unsubs.push(onSnapshot(doc(db,"config","state"), s => { clearTimeout(timer); const d = s.data() || {}; state = {revealed: !!d.revealed, results: d.results || null}; renderQ1(); }, () => showErr("讀不到資料，請重新整理。")));
+    unsubs.push(onSnapshot(doc(db,"votes",user.uid), s => { myVote = s.exists() ? s.data().score : null; if (myVote != null && document.activeElement !== range){ range.value = myVote; $("#scoreNum").textContent = myVote; } renderQ1(); }));
+    unsubs.push(onSnapshot(collection(db,"availability"), s => { avail = s.docs.map(d => ({id:d.id, ...d.data()})); renderQ2(); }));
+    unsubs.push(onSnapshot(collection(db,"ideas"), s => { ideas = s.docs.map(d => { const x = d.data({serverTimestamps:"estimate"});
+      return {id:d.id, text:x.text, type:x.type, authorName:x.authorName, authorUid:x.authorUid, likedBy:Array.isArray(x.likedBy)?x.likedBy:[], t:x.createdAt?.toMillis?.() ?? Date.now()}; }); renderQ3(); }));
+    if (isAdmin) adminUnsub = onSnapshot(collection(db,"votes"), s => { $("#aCount").textContent = s.size; });
+  });
+}
+window.addEventListener("resize", () => { if (state.revealed) renderQ1(); });
+</script>
+</body>
+</html>
