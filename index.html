@@ -240,13 +240,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 @keyframes slideIn{0%{opacity:0;transform:translateX(-40px) scale(.96)}100%{opacity:1;transform:none}}
 .lvneed{position:absolute;inset:0;background:#0b1f4b;display:grid;place-content:center;gap:18px;text-align:center;font-size:clamp(20px,2.4vw,30px);cursor:default}
 .lvneed button{justify-self:center;background:#fff;color:#0b1f4b;border:0;font-size:20px;padding:0 28px;min-height:56px}
-.bscore{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:center;background:rgba(255,255,255,.06);border-radius:16px;padding:clamp(12px,1.6vw,22px) clamp(16px,2vw,28px);min-height:clamp(150px,22vh,240px)}
+.bscore{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:stretch;background:rgba(255,255,255,.06);border-radius:16px;padding:clamp(12px,1.6vw,22px) clamp(16px,2vw,28px);min-height:clamp(150px,22vh,240px)}
 @media(max-width:800px){.bscore{grid-template-columns:1fr;height:auto}.bsr{border-left:0;padding-left:0}}
 .bscore .lbl{font-size:clamp(14px,1.3vw,19px);color:#c9d4f2}
 .bscore .n{font-family:"Red Hat Display",sans-serif;font-weight:900;font-size:clamp(60px,9vh,120px);line-height:.95;color:#fff;font-variant-numeric:tabular-nums}
 .bscore .d{font-size:clamp(16px,1.6vw,24px);font-weight:700}.bscore .up{color:#46d19f}.bscore .down{color:#ff8a80}
-.bsl{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:clamp(220px,26vw,380px)}
-.bsr{display:flex;flex-direction:column;gap:clamp(6px,1vh,12px);align-self:stretch;justify-content:center;border-left:1px solid rgba(255,255,255,.15);padding-left:clamp(16px,3vw,48px)}
+.bsl{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(6px,1vh,12px);min-width:clamp(220px,26vw,380px)}
+.bsr{display:flex;flex-direction:column;gap:clamp(6px,1vh,12px);align-self:stretch;justify-content:flex-start;border-left:1px solid rgba(255,255,255,.15);padding-left:clamp(16px,3vw,48px)}
 .bdl{display:flex;flex-direction:column;gap:clamp(4px,.8vh,10px)}
 .bd{display:grid;grid-template-columns:1.3em 6.4em minmax(0,1fr) 2.8em;gap:12px;align-items:center;font-size:clamp(15px,1.4vw,22px);line-height:1.3;border-radius:10px;padding:2px 6px}
 .bd .r{font-family:"Red Hat Display",sans-serif;font-weight:900;color:#ff4f8b;text-align:center}
