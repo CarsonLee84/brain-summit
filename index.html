@@ -175,6 +175,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 .it .by{font-size:13px;color:var(--mute);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .it .by .me{background:var(--blue2);color:var(--panel);border-radius:999px;padding:0 8px;font-weight:700}
 .it .by button{min-height:32px;padding:0 10px;font-size:13px;font-weight:500;color:var(--no);border-color:transparent;background:transparent}
+.it .by .cf{display:inline-flex;align-items:center;gap:6px;color:var(--no);font-weight:700}
+.it .by .cf button{min-width:44px;color:var(--ink);border:1px solid var(--line);background:var(--panel);font-weight:700}
+.it .by .cf button.y{background:var(--no);border-color:var(--no);color:#fff}
 .like{display:flex;flex-direction:column;align-items:center;min-width:56px;padding:4px 8px;line-height:1.2}
 .like svg{width:20px;height:20px}.like b{font-variant-numeric:tabular-nums}
 .like.on{background:var(--magsoft);border-color:var(--mag);color:var(--mag)}
@@ -440,7 +443,7 @@ function renderQ3(){
     if (!list.length){ box.innerHTML = `<div class="empty">還沒有人寫，來當第一個。</div>`; return; }
     box.innerHTML = list.map((i,idx) => { const mine = me && i.authorUid === me.uid, liked = me && i.likedBy.includes(me.uid), del = mine || isAdmin;
       return `<div class="it${mine?" mine":""}" data-id="${esc(i.id)}"><div class="rk">${idx+1}</div>
-        <div><div class="tx">${esc(i.text)}</div><div class="by"><span>${esc(i.authorName || "匿名")}</span>${mine?'<span class="me">我寫的</span>':""}${del?`<button type="button" data-del="${esc(i.id)}">刪除</button>`:""}</div></div>
+        <div><div class="tx">${esc(i.text)}</div><div class="by"><span>${esc(i.authorName || "匿名")}</span>${mine?'<span class="me">我寫的</span>':""}${del ? (pendingDel.has(i.id) ? `<span class="cf">確定刪除？<button type="button" class="y" data-yes="${esc(i.id)}">是</button><button type="button" data-no="${esc(i.id)}">否</button></span>` : `<button type="button" data-del="${esc(i.id)}">刪除</button>`) : ""}</div></div>
         <button type="button" class="like${liked?" on":""}" data-like="${esc(i.id)}" ${mine||!me?"disabled":""} aria-pressed="${liked?"true":"false"}" aria-label="按讚，目前 ${i.likedBy.length} 個讚">${HEART}<b>${i.likedBy.length}</b></button></div>`; }).join("");
     if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
     [...box.children].forEach(el => { const old = before.get(el.dataset.id); if (old == null) return;
@@ -455,9 +458,12 @@ document.querySelector("#q3 .cols").addEventListener("click", async e => {
     lb.disabled = true;
     try { await updateDoc(doc(db,"ideas",i.id), {likedBy: liked ? arrayRemove(me.uid) : arrayUnion(me.uid)}); }
     catch(err){ showErr("按讚沒有成功，請再試一次。"); lb.disabled = false; } }
-  if (db_){ const id = db_.dataset.del;
-    if (!pendingDel.has(id)){ pendingDel.add(id); db_.textContent = "確定刪除？"; setTimeout(() => { pendingDel.delete(id); if (db_.isConnected) db_.textContent = "刪除"; }, 3000); return; }
-    try { await deleteDoc(doc(db,"ideas",id)); } catch(err){ showErr("刪除沒有成功。"); } }
+  const yes = e.target.closest("[data-yes]"), no = e.target.closest("[data-no]");
+  if (db_){ pendingDel.add(db_.dataset.del); renderQ3(); return; }
+  if (no){ pendingDel.delete(no.dataset.no); renderQ3(); return; }
+  if (yes){ const id = yes.dataset.yes; yes.disabled = true;
+    try { await deleteDoc(doc(db,"ideas",id)); pendingDel.delete(id); }
+    catch(err){ pendingDel.delete(id); renderQ3(); showErr("刪除沒有成功。"); } }
 });
 
 // ---------- 主持人 ----------
