@@ -521,6 +521,7 @@ $("#boardBtn").addEventListener("click", openBoard);
 $("#bClose").addEventListener("click", closeBoard);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && boardOpen) closeBoard(); });
 if (location.hash === "#board") openBoard();
+window.addEventListener("hashchange", () => { if (location.hash === "#board") openBoard(); else if (boardOpen) closeBoard(); });
 
 // ---------- 主持人即時平均：數字晃動滑到新平均＋走勢線 ----------
 let lvShown = null, lvPrev = null, lvHist = [], lvAnim = 0;
