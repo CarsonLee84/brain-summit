@@ -240,12 +240,23 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 @keyframes slideIn{0%{opacity:0;transform:translateX(-40px) scale(.96)}100%{opacity:1;transform:none}}
 .lvneed{position:absolute;inset:0;background:#0b1f4b;display:grid;place-content:center;gap:18px;text-align:center;font-size:clamp(20px,2.4vw,30px);cursor:default}
 .lvneed button{justify-self:center;background:#fff;color:#0b1f4b;border:0;font-size:20px;padding:0 28px;min-height:56px}
-.bscore{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:center;background:rgba(255,255,255,.06);border-radius:16px;padding:clamp(10px,1.4vw,20px) clamp(16px,2vw,28px);height:clamp(150px,24vh,240px)}
+.bscore{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:center;background:rgba(255,255,255,.06);border-radius:16px;padding:clamp(12px,1.6vw,22px) clamp(16px,2vw,28px);height:clamp(160px,24vh,250px)}
+@media(max-width:800px){.bscore{grid-template-columns:1fr;height:auto}.bsr{border-left:0;padding-left:0}}
 .bscore .lbl{font-size:clamp(14px,1.3vw,19px);color:#c9d4f2}
 .bscore .n{font-family:"Red Hat Display",sans-serif;font-weight:900;font-size:clamp(60px,9vh,120px);line-height:.95;color:#fff;font-variant-numeric:tabular-nums}
 .bscore .d{font-size:clamp(16px,1.6vw,24px);font-weight:700}.bscore .up{color:#46d19f}.bscore .down{color:#ff8a80}
-.bscore .sp{position:relative;height:100%}.bscore .sp svg{position:absolute;inset:0;width:100%;height:100%}
-.bneed{position:absolute;inset:0;border-radius:16px;background:#14275c;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 20px;font-size:clamp(16px,1.6vw,24px);padding:12px}
+.bsl{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:clamp(220px,26vw,380px)}
+.bsr{display:flex;flex-direction:column;gap:clamp(6px,1vh,12px);align-self:stretch;justify-content:center;border-left:1px solid rgba(255,255,255,.15);padding-left:clamp(16px,3vw,48px)}
+.bdl{display:flex;flex-direction:column;gap:clamp(6px,1vh,12px)}
+.bd{display:grid;grid-template-columns:1.4em 7.2em minmax(0,1fr) 3.2em;gap:12px;align-items:center;font-size:clamp(16px,1.7vw,26px);border-radius:10px;padding:2px 6px}
+.bd .r{font-family:"Red Hat Display",sans-serif;font-weight:900;color:#ff4f8b;text-align:center}
+.bd .dt{font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:8px}.bd .dt i{width:.5em;height:.5em;border-radius:50%;flex:none}
+.bd .dt i.ok{background:#46d19f}.bd .dt i.maybe{background:#f2c14e}.bd .dt i.no{background:#ff8a80}
+.bd .bar{height:.75em;background:rgba(255,255,255,.1);border-radius:5px;overflow:hidden}.bd .bar b{display:block;height:100%;background:#7d9bff;border-radius:5px;transition:width .7s cubic-bezier(.2,.9,.25,1.1)}
+.bd:first-child .bar b{background:#ff4f8b}.bd .k{text-align:right;font-family:"Red Hat Display",sans-serif;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bd.pulse{animation:flash 1.2s ease-out}.bd .k.bump{animation:bump .9s cubic-bezier(.2,1.6,.4,1)}
+.bdempty{color:#9aa5c4;font-size:clamp(14px,1.4vw,20px)}
+.bneed{position:absolute;inset:0;border-radius:12px;background:#14275c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:clamp(16px,1.6vw,24px);padding:12px;text-align:center}
 .bneed button{background:#fff;color:#0b1f4b;border:0}
 @keyframes fadeMv{0%,75%{opacity:1}100%{opacity:0}}
 @media(max-width:800px){.bcols{grid-template-columns:1fr;overflow:auto}.board .bqr{display:none}}
@@ -283,8 +294,9 @@ footer button{border:0;background:transparent;color:var(--mute);font-weight:500;
   <div class="meta"><span id="lvBigN">0 人作答</span><span>0 完全沒幫助 · 100 幫助非常大</span></div></div>
 <div class="board" id="board" hidden>
   <div class="bh"><div><h2>Brain Summit 即時看板</h2><p id="bSum">掃 QR code 進網站，到第 3 題幫你認同的按讚</p></div><div class="bqr" id="bQr"></div><button class="bx" id="bClose" type="button">關閉</button></div>
-  <div class="bscore"><div><div class="lbl">1 · 2026 Brain Summit 對業績的幫助 · 即時平均（0–100）</div><div class="n" id="bScoreNum">–</div><div class="d" id="bScoreDelta"></div><div class="lbl" id="bScoreN">0 人作答</div></div><div class="sp" id="bSpark"></div>
-    <div class="bneed" id="bNeed" hidden><span>即時平均分數只有主持人看得到</span><button type="button" id="bLogin">主持人登入</button></div></div>
+  <div class="bscore"><div class="bsl"><div class="lbl">1 · 2026 Brain Summit 對業績的幫助 · 即時平均（0–100）</div><div class="n" id="bScoreNum">–</div><div class="lbl" id="bScoreN">0 人作答</div>
+    <div class="bneed" id="bNeed" hidden><span>即時平均只有主持人看得到</span><button type="button" id="bLogin">主持人登入</button></div></div>
+    <div class="bsr"><div class="lbl" id="bDateSum">2 · 2027 日期 · 最多人可以的前三名</div><div class="bdl" id="bDates"></div></div></div>
   <div class="bcols"><div class="bcol do"><h3><i></i>希望多做的事</h3><div class="blist" id="b-do"></div><div class="bmore" id="bmore-do"></div></div>
   <div class="bcol dont"><h3><i></i>希望不要做的事</h3><div class="blist" id="b-dont"></div><div class="bmore" id="bmore-dont"></div></div></div>
 </div>
@@ -294,7 +306,7 @@ footer button{border:0;background:transparent;color:var(--mute);font-weight:500;
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, serverTimestamp, getDocs, getDocsFromServer, getDocFromServer, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, initializeFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, serverTimestamp, getDocs, getDocsFromServer, getDocFromServer, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ===== 設定區：部署時填入 =====
 const FIREBASE_CONFIG = {
@@ -511,7 +523,9 @@ let app, auth, db;
 renderQ1(); renderQ2(); renderQ3();
 if (!configured) { $("#cfgBanner").hidden = false; }
 else {
-  app = initializeApp(FIREBASE_CONFIG); auth = getAuth(app); db = getFirestore(app);
+  app = initializeApp(FIREBASE_CONFIG); auth = getAuth(app);
+  // 用「一問一答」長輪詢取代串流：避免公司代理伺服器/防毒/VPN 暫存串流資料造成「慢一拍」
+  db = initializeFirestore(app, {experimentalForceLongPolling: true});
   const timer = setTimeout(() => showErr("連線比較慢，資料還在載入中…"), 10000);
   onAuthStateChanged(auth, user => {
     if (!user){ signInAnonymously(auth).catch(() => showErr("無法登入，請確認網路後重新整理。")); return; }
@@ -522,7 +536,7 @@ else {
     myVote = null;
     unsubs.push(onSnapshot(doc(db,"config","state"), s => { clearTimeout(timer); const d = s.data() || {}; state = {revealed: !!d.revealed, results: d.results || null}; renderQ1(); }, () => showErr("讀不到資料，請重新整理。")));
     unsubs.push(onSnapshot(doc(db,"votes",user.uid), s => { myVote = s.exists() ? s.data().score : null; if (myVote != null && document.activeElement !== range){ range.value = myVote; $("#scoreNum").textContent = myVote; } renderQ1(); }));
-    unsubs.push(onSnapshot(collection(db,"availability"), s => { avail = s.docs.map(d => ({id:d.id, ...d.data()})); renderQ2(); }));
+    unsubs.push(onSnapshot(collection(db,"availability"), s => { avail = s.docs.map(d => ({id:d.id, ...d.data()})); renderQ2(); renderBoardDates(); }));
     unsubs.push(onSnapshot(collection(db,"ideas"), {includeMetadataChanges:true}, s => { setLive(!s.metadata.fromCache); applyIdeas(s); }));
   });
 }
@@ -546,7 +560,27 @@ function renderBoard(){
     list.forEach((i,idx) => { bRank[i.id] = idx; bCount[i.id] = i.likedBy.length; });
   });
   $("#bSum").textContent = `${total} 則期待 · ${likes} 個讚 · 掃 QR code 進網站，到第 3 題幫你認同的按讚`;
-  boardSeen = true;
+  renderBoardDates(); boardSeen = true;
+}
+// 看板右上：第 2 題日期前三名，名次變動時滑動、人數變動時閃一下
+const bdPrev = {};
+function renderBoardDates(){
+  if (!boardOpen) return;
+  const box = $("#bDates"), before = new Map([...box.children].map(el => [el.dataset.id, el.getBoundingClientRect().top]));
+  const cnt = {}; WEEKENDS.forEach(w => cnt[w.id] = 0);
+  avail.forEach(a => (a.weekends||[]).forEach(id => { if (id in cnt) cnt[id]++; }));
+  const people = avail.filter(a => (a.weekends||[]).length).length;
+  const top = WEEKENDS.map((w,i) => ({...w, i, c: cnt[w.id]})).filter(w => w.c > 0).sort((a,b) => (b.c - a.c) || (a.i - b.i)).slice(0, 3);
+  const max = top.length ? top[0].c : 1;
+  $("#bDateSum").textContent = `2 · 2027 日期 · 最多人可以的前三名（${people} 人已選）`;
+  box.innerHTML = top.length ? top.map((w,idx) => { const bump = boardSeen && bdPrev[w.id] != null && bdPrev[w.id] !== w.c;
+    const short = w.d.replace(/（.）/g, "").replace(" – ", "–");
+    return `<div class="bd${bump?" pulse":""}" data-id="${w.id}"><span class="r">${idx+1}</span><span class="dt"><i class="${w.s}"></i>${esc(short)}</span><span class="bar"><b style="width:${Math.round(w.c/max*100)}%"></b></span><span class="k${bump?" bump":""}">${w.c} 人</span></div>`; }).join("")
+    : `<div class="bdempty">還沒有人選日期</div>`;
+  if (!matchMedia("(prefers-reduced-motion:reduce)").matches) [...box.children].forEach(el => { const old = before.get(el.dataset.id); if (old == null) return;
+    const dy = old - el.getBoundingClientRect().top; if (Math.abs(dy) < 1) return;
+    el.animate([{transform:`translateY(${dy}px)`},{transform:"none"}], {duration:800, easing:"cubic-bezier(.2,.9,.25,1.15)"}); });
+  WEEKENDS.forEach(w => bdPrev[w.id] = cnt[w.id]);
 }
 function openBoard(){
   boardOpen = true; boardSeen = false; $("#board").hidden = false; $("#bNeed").hidden = isAdmin; requestAnimationFrame(drawSpark);
@@ -569,7 +603,7 @@ function liveUpdate(r){
   const target = r.mean, from = lvShown ?? target;
   if (lvPrev != null && target !== lvPrev){ const dlt = target - lvPrev, up = dlt > 0;
     const txt = `${up ? "▲" : "▼"} ${Math.abs(dlt).toFixed(1)}`;
-    [["#lvDelta"],["#lvBigDelta"],["#bScoreDelta"]].forEach(([q]) => { const el = $(q); el.textContent = txt; el.className = "d " + (up ? "up" : "down"); }); }
+    [["#lvDelta"],["#lvBigDelta"]].forEach(([q]) => { const el = $(q); el.textContent = txt; el.className = "d " + (up ? "up" : "down"); }); }
   if (lvHist.length === 0 || lvHist[lvHist.length-1] !== target) lvHist.push(target);
   if (lvHist.length > 300) lvHist.shift();
   lvPrev = target; $("#lvBigN").textContent = $("#bScoreN").textContent = `${r.n} 人作答`;
@@ -588,7 +622,7 @@ function tween(a, b){
   lvAnim = requestAnimationFrame(step);
 }
 function drawSpark(){
-  ["#lvSpark","#lvBigSpark","#bSpark"].forEach(q => { const box = $(q); if (!box || box.closest("[hidden]")) return;
+  ["#lvSpark","#lvBigSpark"].forEach(q => { const box = $(q); if (!box || box.closest("[hidden]")) return;
     const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
     const big = q !== "#lvSpark", pad = big ? 14 : 6, n = lvHist.length;
     const x = i => pad + (n < 2 ? (W - 2*pad) : i * (W - 2*pad) / (n - 1)), y = v => pad + (100 - v) * (H - 2*pad) / 100;
@@ -598,7 +632,7 @@ function drawSpark(){
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${[0,50,100].map(g => `<line x1="${pad}" x2="${W-pad}" y1="${y(g)}" y2="${y(g)}" stroke="${grid}" stroke-dasharray="4 6"/>`).join("")}
       <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${big?5:2.5}" stroke-linejoin="round" stroke-linecap="round"/>${last}</svg>`; });
 }
-const lvRO = new ResizeObserver(drawSpark); lvRO.observe($("#lvSpark")); lvRO.observe($("#lvBigSpark")); lvRO.observe($("#bSpark"));
+const lvRO = new ResizeObserver(drawSpark); lvRO.observe($("#lvSpark")); lvRO.observe($("#lvBigSpark"));
 $("#bLogin").addEventListener("click", () => openHostGate());
 $("#lvBigBtn").addEventListener("click", () => openScore());
 function openScore(){ $("#lvBig").hidden = false; $("#lvNeed").hidden = isAdmin; requestAnimationFrame(drawSpark); }
@@ -618,7 +652,7 @@ async function resync(){
   try {
     const [cs, av, id] = await Promise.all([getDocFromServer(doc(db,"config","state")), getDocsFromServer(collection(db,"availability")), getDocsFromServer(collection(db,"ideas"))]);
     const d = cs.data() || {}; state = {revealed: !!d.revealed, results: d.results || null}; renderQ1();
-    avail = av.docs.map(x => ({id:x.id, ...x.data()})); renderQ2(); applyIdeas(id); setLive(true);
+    avail = av.docs.map(x => ({id:x.id, ...x.data()})); renderQ2(); renderBoardDates(); applyIdeas(id); setLive(true);
   } catch(e){ setLive(false); }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") resync(); });
