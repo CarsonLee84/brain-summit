@@ -229,6 +229,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 @keyframes flash{0%{background:rgba(255,79,139,.6);box-shadow:0 0 0 4px #ff4f8b}100%{box-shadow:0 0 0 0 transparent}}
 @keyframes bump{0%{transform:scale(1.9)}100%{transform:none}}
 @keyframes slideIn{0%{opacity:0;transform:translateX(-40px) scale(.96)}100%{opacity:1;transform:none}}
+.lvneed{position:absolute;inset:0;background:#0b1f4b;display:grid;place-content:center;gap:18px;text-align:center;font-size:clamp(20px,2.4vw,30px);cursor:default}
+.lvneed button{justify-self:center;background:#fff;color:#0b1f4b;border:0;font-size:20px;padding:0 28px;min-height:56px}
 @keyframes fadeMv{0%,75%{opacity:1}100%{opacity:0}}
 @media(max-width:800px){.bcols{grid-template-columns:1fr;overflow:auto}.board .bqr{display:none}}
 @media(max-width:600px){.admin .grid{grid-template-columns:1fr}}
@@ -261,6 +263,7 @@ footer button{border:0;background:transparent;color:var(--mute);font-weight:500;
 <div class="qrbig" id="qrBig" hidden></div>
 <div class="lvbig" id="lvBig" hidden title="點一下關閉"><h2>2026 Brain Summit 對提升業績的幫助：即時平均</h2>
   <div class="mid"><div><div class="n" id="lvBigNum">–</div><div class="d" id="lvBigDelta"></div></div><div class="sp" id="lvBigSpark"></div></div>
+  <div class="lvneed" id="lvNeed" hidden><div>即時分數只有主持人看得到</div><div style="font-size:.7em;color:#c9d4f2">用主持人的 Google 帳號登入一次，之後這台電腦會記住</div><button type="button" id="lvLogin">主持人登入</button></div>
   <div class="meta"><span id="lvBigN">0 人作答</span><span>0 完全沒幫助 · 100 幫助非常大</span></div></div>
 <div class="board" id="board" hidden>
   <div class="bh"><div><h2>2027 活動期待：即時排行榜</h2><p id="bSum">掃 QR code 進網站，到第 3 題幫你認同的按讚</p></div><div class="bqr" id="bQr"></div><button class="bx" id="bClose" type="button">關閉</button></div>
@@ -475,7 +478,7 @@ else {
     if (!user){ signInAnonymously(auth).catch(() => showErr("無法登入，請確認網路後重新整理。")); return; }
     me = user; isAdmin = !!user.email && user.emailVerified && ADMIN_EMAILS.includes(user.email.toLowerCase());
     $("#hostBtn").textContent = isAdmin ? "主持人登出" : "主持人登入";
-    $("#admin").hidden = !isAdmin; if (isAdmin){ $("#adminWho").textContent = `已用 ${user.email} 登入`; renderQR(); }
+    $("#admin").hidden = !isAdmin; $("#lvNeed").hidden = isAdmin; if (isAdmin){ $("#adminWho").textContent = `已用 ${user.email} 登入`; renderQR(); }
     else if (user.email) showErr("這個 Google 帳號不是主持人，已改用一般身分。");
     if (LS.get("bs-named")) setName(myName); else openGate();
     unsubs.forEach(u => u()); unsubs = []; if (adminUnsub){ adminUnsub(); adminUnsub = null; }
@@ -521,7 +524,8 @@ $("#boardBtn").addEventListener("click", openBoard);
 $("#bClose").addEventListener("click", closeBoard);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && boardOpen) closeBoard(); });
 if (location.hash === "#board") openBoard();
-window.addEventListener("hashchange", () => { if (location.hash === "#board") openBoard(); else if (boardOpen) closeBoard(); });
+window.addEventListener("hashchange", () => { if (location.hash === "#board") openBoard(); else if (boardOpen) closeBoard();
+  if (location.hash === "#score") openScore(); else if (!$("#lvBig").hidden) closeScore(); });
 
 // ---------- 主持人即時平均：數字晃動滑到新平均＋走勢線 ----------
 let lvShown = null, lvPrev = null, lvHist = [], lvAnim = 0;
@@ -561,9 +565,13 @@ function drawSpark(){
       <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${big?5:2.5}" stroke-linejoin="round" stroke-linecap="round"/>${last}</svg>`; });
 }
 const lvRO = new ResizeObserver(drawSpark); lvRO.observe($("#lvSpark")); lvRO.observe($("#lvBigSpark"));
-$("#lvBigBtn").addEventListener("click", () => { $("#lvBig").hidden = false; requestAnimationFrame(drawSpark); });
-$("#lvBig").addEventListener("click", () => $("#lvBig").hidden = true);
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("#lvBig").hidden = true; });
+$("#lvBigBtn").addEventListener("click", () => openScore());
+function openScore(){ $("#lvBig").hidden = false; $("#lvNeed").hidden = isAdmin; requestAnimationFrame(drawSpark); }
+function closeScore(){ $("#lvBig").hidden = true; if (location.hash === "#score") history.replaceState(null, "", location.pathname); }
+$("#lvBig").addEventListener("click", e => { if (!e.target.closest("#lvNeed")) closeScore(); });
+$("#lvLogin").addEventListener("click", async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch(err){ showErr("主持人登入沒有完成：" + (err.code || "")); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#lvBig").hidden) closeScore(); });
+if (location.hash === "#score") openScore();
 function applyIdeas(s){ ideas = s.docs.map(d => { const x = d.data({serverTimestamps:"estimate"});
   return {id:d.id, text:x.text, type:x.type, authorName:x.authorName, authorUid:x.authorUid, likedBy:Array.isArray(x.likedBy)?x.likedBy:[], t:x.createdAt?.toMillis?.() ?? Date.now()}; }); renderQ3(); renderBoard(); }
 function setLive(on){ const el = $("#live"); el.classList.toggle("on", on);
