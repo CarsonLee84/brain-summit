@@ -207,6 +207,30 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 .lvbig .sp{height:min(42vh,360px);position:relative}
 .lvbig .meta{display:flex;justify-content:space-between;gap:16px;color:#c9d4f2;font-size:clamp(16px,1.8vw,22px)}
 @media(max-width:700px){.lvbig .mid{grid-template-columns:1fr}}
+.board{position:fixed;inset:0;z-index:60;background:#0b1f4b;color:#fff;padding:clamp(16px,2.6vw,40px);display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(12px,2vw,24px);overflow:hidden}
+.board .bh{display:flex;align-items:center;gap:20px}.board .bh h2{font-size:clamp(24px,3vw,44px);flex:1}
+.board .bh p{margin:4px 0 0;color:#c9d4f2;font-size:clamp(14px,1.4vw,20px)}
+.board .bqr{background:#fff;border-radius:10px;padding:6px;width:clamp(70px,8vw,120px);flex:none}.board .bqr svg{width:100%;height:auto;display:block}
+.board .bx{background:rgba(255,255,255,.12);color:#fff;border:0;flex:none}
+.bcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2.4vw,36px);min-height:0}
+.bcol{min-height:0;display:flex;flex-direction:column}.bcol h3{font-size:clamp(20px,2.2vw,32px);margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.bcol h3 i{width:14px;height:14px;border-radius:4px;background:#46d19f}.bcol.dont h3 i{background:#ff8a80}
+.blist{display:flex;flex-direction:column;gap:10px;min-height:0}
+.bi{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:14px;align-items:center;background:rgba(255,255,255,.08);border-radius:14px;padding:clamp(8px,1vw,14px) 16px;font-size:clamp(16px,1.6vw,24px);line-height:1.35}
+.bi .rk{font-family:"Red Hat Display",sans-serif;font-weight:900;font-size:1.5em;color:#8e9bc4;text-align:center}
+.bi:nth-child(-n+3) .rk{color:#ff4f8b}.bi:first-child{background:rgba(255,79,139,.16)}
+.bi .tx{overflow-wrap:anywhere}.bi .by{font-size:.62em;color:#9aa5c4;display:flex;gap:10px;align-items:center}
+.bi .mv{font-weight:700;animation:fadeMv 6s forwards}.bi .mv.up{color:#46d19f}.bi .mv.down{color:#ff8a80}
+.bi .c{display:flex;align-items:center;gap:6px;font-family:"Red Hat Display",sans-serif;font-weight:900;font-size:1.5em;color:#ff4f8b;font-variant-numeric:tabular-nums}.bi .c svg{width:.8em;height:.8em}
+.bi.pulse{animation:flash 1.2s ease-out}.bi .c.bump{animation:bump .9s cubic-bezier(.2,1.6,.4,1)}
+.bi.new{animation:slideIn .8s cubic-bezier(.2,.9,.3,1.2)}
+.bempty{color:#9aa5c4;border:2px dashed rgba(255,255,255,.2);border-radius:14px;padding:24px;text-align:center;font-size:clamp(16px,1.6vw,22px)}
+.bmore{color:#9aa5c4;font-size:clamp(13px,1.2vw,18px);margin-top:8px}
+@keyframes flash{0%{background:rgba(255,79,139,.6);box-shadow:0 0 0 4px #ff4f8b}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes bump{0%{transform:scale(1.9)}100%{transform:none}}
+@keyframes slideIn{0%{opacity:0;transform:translateX(-40px) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes fadeMv{0%,75%{opacity:1}100%{opacity:0}}
+@media(max-width:800px){.bcols{grid-template-columns:1fr;overflow:auto}.board .bqr{display:none}}
 @media(max-width:600px){.admin .grid{grid-template-columns:1fr}}
 footer{padding:40px 0 48px;text-align:center}
 footer button{border:0;background:transparent;color:var(--mute);font-weight:500;font-size:14px;text-decoration:underline}
@@ -224,6 +248,7 @@ footer button{border:0;background:transparent;color:var(--mute);font-weight:500;
         <button id="hideBtn" type="button">收回並重新開放作答</button>
       </div>
       <div class="acts">
+        <button class="btn" id="boardBtn" type="button">第 3 題全螢幕排行榜</button>
         <button id="bigBtn" type="button">第 3 題大字模式（投影用）</button>
         <button id="csvBtn" type="button">複製第 2、3 題結果（CSV）</button>
       </div>
@@ -237,6 +262,11 @@ footer button{border:0;background:transparent;color:var(--mute);font-weight:500;
 <div class="lvbig" id="lvBig" hidden title="點一下關閉"><h2>2026 Brain Summit 對提升業績的幫助：即時平均</h2>
   <div class="mid"><div><div class="n" id="lvBigNum">–</div><div class="d" id="lvBigDelta"></div></div><div class="sp" id="lvBigSpark"></div></div>
   <div class="meta"><span id="lvBigN">0 人作答</span><span>0 完全沒幫助 · 100 幫助非常大</span></div></div>
+<div class="board" id="board" hidden>
+  <div class="bh"><div><h2>2027 活動期待：即時排行榜</h2><p id="bSum">掃 QR code 進網站，到第 3 題幫你認同的按讚</p></div><div class="bqr" id="bQr"></div><button class="bx" id="bClose" type="button">關閉</button></div>
+  <div class="bcols"><div class="bcol do"><h3><i></i>希望做的事</h3><div class="blist" id="b-do"></div><div class="bmore" id="bmore-do"></div></div>
+  <div class="bcol dont"><h3><i></i>希望不要做的事</h3><div class="blist" id="b-dont"></div><div class="bmore" id="bmore-dont"></div></div></div>
+</div>
 <footer><button id="hostBtn" type="button">主持人登入</button></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -459,6 +489,39 @@ else {
       $("#aCount").textContent = scores.length; liveUpdate(computeResults(scores)); });
   });
 }
+// ---------- 第 3 題全螢幕排行榜：名次變動時滑動、讚數變動時閃一下 ----------
+const BMAX = 8; let boardOpen = false, boardSeen = false; const bRank = {}, bCount = {};
+function renderBoard(){
+  if (!boardOpen) return; let likes = 0, total = 0;
+  ["do","dont"].forEach(type => {
+    const box = $("#b-"+type), before = new Map([...box.children].map(el => [el.dataset.id, el.getBoundingClientRect().top]));
+    const list = sortIdeas(ideas.filter(i => i.type === type)), shown = list.slice(0, BMAX);
+    total += list.length; list.forEach(i => likes += i.likedBy.length);
+    box.innerHTML = shown.length ? shown.map((i,idx) => { const c = i.likedBy.length, pr = bRank[i.id];
+      const mv = !boardSeen || pr == null || pr === idx ? "" : pr > idx ? `<span class="mv up">▲ ${pr-idx}</span>` : `<span class="mv down">▼ ${idx-pr}</span>`;
+      const bump = boardSeen && bCount[i.id] != null && bCount[i.id] !== c, isNew = boardSeen && pr == null;
+      return `<div class="bi${bump?" pulse":""}${isNew?" new":""}" data-id="${esc(i.id)}"><div class="rk">${idx+1}</div><div><div class="tx">${esc(i.text)}</div><div class="by"><span>${esc(i.authorName || "匿名")}</span>${mv}</div></div><div class="c${bump?" bump":""}">${HEART}<b>${c}</b></div></div>`; }).join("")
+      : `<div class="bempty">等大家寫下第一則…</div>`;
+    $("#bmore-"+type).textContent = list.length > BMAX ? `還有 ${list.length - BMAX} 則（看完整清單請到網站第 3 題）` : "";
+    if (!matchMedia("(prefers-reduced-motion:reduce)").matches) [...box.children].forEach(el => { const old = before.get(el.dataset.id); if (old == null) return;
+      const dy = old - el.getBoundingClientRect().top; if (Math.abs(dy) < 1) return;
+      el.animate([{transform:`translateY(${dy}px)`},{transform:"none"}], {duration:800, easing:"cubic-bezier(.2,.9,.25,1.15)"}); });
+    list.forEach((i,idx) => { bRank[i.id] = idx; bCount[i.id] = i.likedBy.length; });
+  });
+  $("#bSum").textContent = `${total} 則期待 · ${likes} 個讚 · 掃 QR code 進網站，到第 3 題幫你認同的按讚`;
+  boardSeen = true;
+}
+function openBoard(){
+  boardOpen = true; boardSeen = false; $("#board").hidden = false;
+  if (typeof qrcode !== "undefined"){ const q = qrcode(0,"M"); q.addData(location.origin + location.pathname); q.make(); $("#bQr").innerHTML = q.createSvgTag({cellSize:4, margin:1, scalable:true}); }
+  renderBoard();
+}
+function closeBoard(){ boardOpen = false; $("#board").hidden = true; if (location.hash === "#board") history.replaceState(null, "", location.pathname); }
+$("#boardBtn").addEventListener("click", openBoard);
+$("#bClose").addEventListener("click", closeBoard);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && boardOpen) closeBoard(); });
+if (location.hash === "#board") openBoard();
+
 // ---------- 主持人即時平均：數字晃動滑到新平均＋走勢線 ----------
 let lvShown = null, lvPrev = null, lvHist = [], lvAnim = 0;
 const RM = matchMedia("(prefers-reduced-motion:reduce)");
@@ -501,7 +564,7 @@ $("#lvBigBtn").addEventListener("click", () => { $("#lvBig").hidden = false; req
 $("#lvBig").addEventListener("click", () => $("#lvBig").hidden = true);
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#lvBig").hidden = true; });
 function applyIdeas(s){ ideas = s.docs.map(d => { const x = d.data({serverTimestamps:"estimate"});
-  return {id:d.id, text:x.text, type:x.type, authorName:x.authorName, authorUid:x.authorUid, likedBy:Array.isArray(x.likedBy)?x.likedBy:[], t:x.createdAt?.toMillis?.() ?? Date.now()}; }); renderQ3(); }
+  return {id:d.id, text:x.text, type:x.type, authorName:x.authorName, authorUid:x.authorUid, likedBy:Array.isArray(x.likedBy)?x.likedBy:[], t:x.createdAt?.toMillis?.() ?? Date.now()}; }); renderQ3(); renderBoard(); }
 function setLive(on){ const el = $("#live"); el.classList.toggle("on", on);
   $("#liveTxt").textContent = on ? `即時更新中 · ${new Date().toLocaleTimeString("zh-TW",{hour12:false})}` : "重新連線中…"; }
 // 切回這個分頁、手機解鎖或網路恢復時，立刻向伺服器重抓一次（不用定時輪詢，避免用光免費額度）
