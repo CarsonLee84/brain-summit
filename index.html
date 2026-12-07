@@ -175,13 +175,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 </style>
 <section class="sec" id="q3">
   <h2>3 · 對 2027 活動的期待</h2>
-  <p class="lead">寫下希望做、希望不要做的事。看到認同的就按讚，讚數越高排越上面（同讚數先寫的在前）。不能幫自己按讚。</p>
+  <p class="lead">寫下希望多做、希望少做一點的事。看到認同的就按讚，讚數越高排越上面（同讚數先寫的在前）。不能幫自己按讚。</p>
   <div class="cols">
-    <div class="panel col do"><h3><i></i>希望做的事</h3>
-      <form class="add" data-type="do"><textarea maxlength="200" placeholder="例如：多一點各區成功個案分享" aria-label="希望做的事"></textarea><div class="r"><span class="small muted">0/200</span><button class="btn" type="submit">送出</button></div></form>
+    <div class="panel col do"><h3><i></i>希望多做的事</h3>
+      <form class="add" data-type="do"><textarea maxlength="200" placeholder="例如：多一點各區成功個案分享" aria-label="希望多做的事"></textarea><div class="r"><span class="small muted">0/200</span><button class="btn" type="submit">送出</button></div></form>
       <div class="list" id="list-do"></div></div>
-    <div class="panel col dont"><h3><i></i>希望不要做的事</h3>
-      <form class="add" data-type="dont"><textarea maxlength="200" placeholder="例如：不要整天都在聽課" aria-label="希望不要做的事"></textarea><div class="r"><span class="small muted">0/200</span><button class="btn" type="submit">送出</button></div></form>
+    <div class="panel col dont"><h3><i></i>希望少做一點的事</h3>
+      <form class="add" data-type="dont"><textarea maxlength="200" placeholder="例如：少一點整天坐著聽課" aria-label="希望少做一點的事"></textarea><div class="r"><span class="small muted">0/200</span><button class="btn" type="submit">送出</button></div></form>
       <div class="list" id="list-dont"></div></div>
   </div>
 </section>
@@ -276,8 +276,8 @@ footer button{border:0;background:transparent;color:var(--mute);font-weight:500;
   <div class="bh"><div><h2>Brain Summit 即時看板</h2><p id="bSum">掃 QR code 進網站，到第 3 題幫你認同的按讚</p></div><div class="bqr" id="bQr"></div><button class="bx" id="bClose" type="button">關閉</button></div>
   <div class="bscore"><div><div class="lbl">1 · 2026 Brain Summit 對業績的幫助 · 即時平均（0–100）</div><div class="n" id="bScoreNum">–</div><div class="d" id="bScoreDelta"></div><div class="lbl" id="bScoreN">0 人作答</div></div><div class="sp" id="bSpark"></div>
     <div class="bneed" id="bNeed" hidden><span>即時平均分數只有主持人看得到</span><button type="button" id="bLogin">主持人登入</button></div></div>
-  <div class="bcols"><div class="bcol do"><h3><i></i>希望做的事</h3><div class="blist" id="b-do"></div><div class="bmore" id="bmore-do"></div></div>
-  <div class="bcol dont"><h3><i></i>希望不要做的事</h3><div class="blist" id="b-dont"></div><div class="bmore" id="bmore-dont"></div></div></div>
+  <div class="bcols"><div class="bcol do"><h3><i></i>希望多做的事</h3><div class="blist" id="b-do"></div><div class="bmore" id="bmore-do"></div></div>
+  <div class="bcol dont"><h3><i></i>希望少做一點的事</h3><div class="blist" id="b-dont"></div><div class="bmore" id="bmore-dont"></div></div></div>
 </div>
 <footer><button id="hostBtn" type="button">主持人登入</button></footer>
 
@@ -459,7 +459,7 @@ $("#bigBtn").addEventListener("click", () => { bigMode = !bigMode; $("#q3").clas
 $("#csvBtn").addEventListener("click", async () => {
   const q = s => `"${String(s ?? "").replace(/"/g,'""')}"`;
   const rows = [["類別","排名","內容","作者","讚數"].join(",")];
-  ["do","dont"].forEach(t => sortIdeas(ideas.filter(i=>i.type===t)).forEach((i,k) => rows.push([q(t==="do"?"希望做":"希望不要做"),k+1,q(i.text),q(i.authorName||"匿名"),i.likedBy.length].join(","))));
+  ["do","dont"].forEach(t => sortIdeas(ideas.filter(i=>i.type===t)).forEach((i,k) => rows.push([q(t==="do"?"希望多做":"希望少做一點"),k+1,q(i.text),q(i.authorName||"匿名"),i.likedBy.length].join(","))));
   rows.push("", ["週末","狀態","可以的人數","名單"].join(","));
   WEEKENDS.forEach(w => { const ns = avail.filter(a => (a.weekends||[]).includes(w.id)).map(a => a.name || "匿名");
     rows.push([q(w.d),q(STATUS[w.s]),ns.length,q(ns.join("、"))].join(",")); });
