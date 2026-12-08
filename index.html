@@ -76,6 +76,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     <h2>先取個名字？</h2>
     <div class="muted">取個「地名＋明星」的綽號吧！名字會顯示在你寫的期待和選的日期旁邊。不想具名就按「匿名進入」。第 1 題永遠匿名。</div>
     <div class="nm"><input id="nameInput" maxlength="20" placeholder="例如：南港Maggie Q、北屯郭富城" autocomplete="off" aria-label="你的綽號"><button type="button" id="diceBtn">換一個</button></div>
+    <div class="small" id="gateMsg" aria-live="polite" style="color:var(--no);font-weight:700;min-height:1.2em"></div>
     <div class="acts"><button class="btn" type="submit">用這個名字進入</button><button type="button" id="anonBtn">匿名進入</button></div>
   </form>
 </div>
@@ -366,13 +367,45 @@ const PLACES = ["南港","北屯","三重","板橋","新莊","內湖","士林","
 const STARS = ["Maggie Q","郭富城","劉德華","張學友","黎明","梁朝偉","金城武","周潤發","周星馳","林志玲","舒淇","桂綸鎂","林依晨","彭于晏","阮經天","吳慷仁","周杰倫","蔡依林","張惠妹","五月天阿信","伍佰","王心凌","羅志祥","徐若瑄","李連杰","成龍","甄子丹","吳宗憲","楊丞琳","張震","言承旭","賈靜雯"];
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const randName = () => pick(PLACES) + pick(STARS);
-$("#diceBtn").addEventListener("click", () => { $("#nameInput").value = randName(); $("#nameInput").focus(); });
-function openGate(){ $("#nameInput").value = myName || randName(); $("#gate").hidden = false; }
+// 暱稱不重複：每個暱稱在 names/{key} 登記一次，誰先登記就是誰的（大小寫、空白視為相同）
+const nameKey = n => encodeURIComponent((n||"").trim().toLowerCase().replace(/\s+/g, "")).replace(/\./g, "%2E");
+async function claimName(n){
+  if (!n) return "ok";
+  const ref = doc(db,"names",nameKey(n)), d = await getDoc(ref);
+  if (d.exists()) return d.data().uid === me.uid ? "ok" : "taken";
+  try { await setDoc(ref, {uid: me.uid, at: serverTimestamp()}); return "ok"; } catch(e){ return "taken"; }
+}
+async function releaseName(n){
+  if (!n) return;
+  try { const ref = doc(db,"names",nameKey(n)), d = await getDoc(ref); if (d.exists() && d.data().uid === me.uid) await deleteDoc(ref); } catch(e){}
+}
+$("#diceBtn").addEventListener("click", async () => {
+  let n = randName();
+  if (me && db) for (let i = 0; i < 6; i++){
+    try { const d = await getDoc(doc(db,"names",nameKey(n))); if (!d.exists() || d.data().uid === me.uid) break; } catch(e){ break; }
+    n = randName();
+  }
+  $("#nameInput").value = n; $("#gateMsg").textContent = ""; $("#nameInput").focus();
+});
+function openGate(msg){ $("#nameInput").value = myName || randName(); $("#gateMsg").textContent = msg || ""; $("#gate").hidden = false; }
 function setName(n){ myName = (n||"").trim().slice(0,20); LS.set("bs-name", myName); LS.set("bs-named","1");
   $("#whoName").textContent = myName || "匿名"; $("#who").hidden = false; $("#gate").hidden = true;
-  if (me && myWeekends().length) saveAvail(myWeekends()); }
-$("#gateForm").addEventListener("submit", e => { e.preventDefault(); setName($("#nameInput").value); });
-$("#anonBtn").addEventListener("click", () => setName(""));
+  if (me && avail.some(a => a.id === me.uid)) saveAvail(myWeekends()); }
+let naming = false;
+async function chooseName(n){
+  if (naming) return; n = (n||"").trim().slice(0,20);
+  const old = LS.get("bs-named") ? myName : "";
+  if (!me){ setName(n); return; }
+  if (n && nameKey(n) !== nameKey(old)){
+    naming = true; $("#gateMsg").textContent = "確認暱稱中…"; let r;
+    try { r = await claimName(n); } catch(e){ r = "error"; } finally { naming = false; }
+    if (r !== "ok"){ $("#gateMsg").textContent = r === "taken" ? `「${n}」已經有人用了，換一個吧（可以按「換一個」）。` : "暫時無法確認暱稱，請再試一次。"; return; }
+  }
+  if (old && nameKey(old) !== nameKey(n)) releaseName(old);
+  $("#gateMsg").textContent = ""; setName(n);
+}
+$("#gateForm").addEventListener("submit", e => { e.preventDefault(); chooseName($("#nameInput").value); });
+$("#anonBtn").addEventListener("click", () => chooseName(""));
 $("#renameBtn").addEventListener("click", () => { openGate(); $("#nameInput").focus(); });
 
 // ---------- 第 1 題 ----------
@@ -563,7 +596,9 @@ else {
     if (!user){ signInAnonymously(auth).catch(() => showErr("無法登入，請確認網路後重新整理。")); return; }
     me = user; setAdmin(false);
     getDoc(doc(db,"admins",user.uid)).then(d => { if (d.exists()) setAdmin(true); }).catch(() => {});
-    if (LS.get("bs-named")) setName(myName); else openGate();
+    if (LS.get("bs-named")){ setName(myName);
+      if (myName) claimName(myName).then(r => { if (r === "taken") openGate(`「${myName}」已經有人用了，請換一個暱稱。`); }).catch(() => {}); }
+    else openGate();
     unsubs.forEach(u => u()); unsubs = []; if (adminUnsub){ adminUnsub(); adminUnsub = null; }
     myVote = null;
     unsubs.push(onSnapshot(doc(db,"config","state"), s => { clearTimeout(timer); const d = s.data() || {}; state = {revealed: !!d.revealed, results: d.results || null}; renderQ1(); }, () => showErr("讀不到資料，請重新整理。")));
