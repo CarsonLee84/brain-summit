@@ -109,25 +109,25 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 .bar .t{font-size:14px}.bar .tr{height:28px;background:var(--bg);border-radius:6px;overflow:hidden}
 .bar .f{height:100%;background:var(--mag);border-radius:6px;transition:width .6s ease}
 .bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
-@media(max-width:600px){.slider{grid-template-columns:1fr;gap:4px}.num{order:-1}.bar{grid-template-columns:6.5em minmax(0,1fr) 5.5em;gap:8px}}
+.lv5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.lv5 button{min-height:64px;font-size:17px;border:2px solid var(--line);background:var(--bg);border-radius:12px;line-height:1.25;padding:8px}
+.lv5 button:hover{border-color:var(--blue2)}
+.lv5 button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.lv5 button:disabled{cursor:not-allowed;opacity:.55}.lv5 button[aria-pressed=true]:disabled{opacity:1}
+.lv5ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:8px}
+@media(max-width:600px){.lv5{grid-template-columns:1fr;gap:8px}.lv5 button{order:calc(6 - var(--o));min-height:52px}.lv5ends{display:none}.bar{grid-template-columns:6.5em minmax(0,1fr) 5.5em;gap:8px}}
 </style>
 <main class="wrap">
 <section class="sec" id="q1">
   <h2>1 · 2026 Brain Summit 對提升業績的幫助有多大？</h2>
-  <p class="lead">拉動拉桿：越往右代表幫助越大。送出後在主持人公布前都可以改。個別分數不會顯示名字，公布時只看統計。</p>
+  <p class="lead">點選最符合你感受的程度，點了就送出。主持人公布前都可以改。個別答案不會顯示名字，公布時只看統計。</p>
   <div class="panel">
-    <div class="slider">
-      <div>
-        <input type="range" id="score" min="0" max="100" step="1" value="50" aria-label="幫助程度 0 到 100">
-        <div class="scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-        <div class="ends"><span>← 完全沒有幫助</span><span>幫助非常大 →</span></div>
-      </div>
-      <div class="num" id="scoreNum" aria-live="polite">50</div>
-    </div>
-    <div class="q1acts"><button class="btn" id="voteBtn" type="button">送出我的分數</button><span class="stat muted" id="voteStat">尚未送出</span></div>
+    <div class="lv5" id="lv5" role="group" aria-label="幫助程度"></div>
+    <div class="lv5ends"><span>← 越沒幫助</span><span>越有幫助 →</span></div>
+    <div class="q1acts"><span class="stat muted" id="voteStat">尚未作答</span></div>
     <div class="res" id="results" hidden>
       <h3>公布結果</h3>
-      <div class="kpis"><div><b id="rN">0</b>作答人數</div><div><b id="rMean">–</b>平均分數</div><div><b id="rMed">–</b>中位數</div></div>
+      <div class="kpis"><div><b id="rN">0</b>作答人數</div><div><b id="rPos">–</b>覺得有幫助（含非常有幫助）</div><div><b id="rMean">–</b>平均（1–5 分）</div></div>
       <div id="rBars"></div>
     </div>
   </div>
@@ -294,10 +294,10 @@ footer button{border:0;background:transparent;color:var(--mute);font-weight:500;
 <div class="lvbig" id="lvBig" hidden title="點一下關閉"><h2>2026 Brain Summit 對提升業績的幫助：即時平均</h2>
   <div class="mid"><div><div class="n" id="lvBigNum">–</div><div class="d" id="lvBigDelta"></div></div><div class="sp" id="lvBigSpark"></div></div>
   <div class="lvneed" id="lvNeed" hidden><div>即時分數只有主持人看得到</div><div style="font-size:.7em;color:#c9d4f2">輸入主持人登入碼，之後這台電腦會記住</div><button type="button" id="lvLogin">主持人登入</button></div>
-  <div class="meta"><span id="lvBigN">0 人作答</span><span>0 完全沒幫助 · 100 幫助非常大</span></div></div>
+  <div class="meta"><span id="lvBigN">0 人作答</span><span>1 非常沒幫助 · 3 還好 · 5 非常有幫助</span></div></div>
 <div class="board" id="board" hidden>
   <div class="bh"><div><h2>Brain Summit 即時看板</h2><p id="bSum">掃 QR code 進網站，到第 3 題幫你認同的按讚</p></div><div class="bqr" id="bQr"></div><button class="bx" id="bClose" type="button">關閉</button></div>
-  <div class="bscore"><div class="bsl"><div class="lbl">1 · 2026 Brain Summit 對業績的幫助 · 即時平均（0–100）</div><div class="n" id="bScoreNum">–</div><div class="lbl" id="bScoreN">0 人作答</div>
+  <div class="bscore"><div class="bsl"><div class="lbl">1 · 2026 Brain Summit 對業績的幫助 · 即時平均（1–5 分）</div><div class="n" id="bScoreNum">–</div><div class="lbl" id="bScoreN">0 人作答</div>
     <div class="bneed" id="bNeed" hidden><span>即時平均只有主持人看得到</span><button type="button" id="bLogin">主持人登入</button></div></div>
     <div class="bsr"><div class="lbl" id="bDateSum">2 · 2027 日期 · 最多人可以的前三名</div><div class="bdl" id="bDates"></div></div></div>
   <div class="bcols"><div class="bcol do"><h3><i></i>希望多做的事</h3><div class="blist" id="b-do"></div><div class="bmore" id="bmore-do"></div></div>
@@ -337,8 +337,9 @@ const WEEKENDS = [
   {id:"0626", d:"6/26（六）– 6/27（日）", s:"ok", why:"沒查到撞期。"}
 ];
 const STATUS = {ok:"可舉辦", maybe:"待確認", no:"有衝突"};
-const BINS = [[0,20,"0–20 幾乎沒幫助"],[21,40,"21–40 幫助有限"],[41,60,"41–60 普通"],[61,80,"61–80 有幫助"],[81,100,"81–100 幫助很大"]];
-const BINS_SHORT = ["0–20","21–40","41–60","61–80","81–100"];
+// 第 1 題五個程度：存成 1–5 分
+const LEVELS = [{v:5,t:"非常有幫助"},{v:4,t:"有幫助"},{v:3,t:"還好"},{v:2,t:"沒幫助"},{v:1,t:"非常沒幫助"}];
+const levelText = v => (LEVELS.find(l => l.v === v) || {}).t || "";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -364,33 +365,34 @@ $("#anonBtn").addEventListener("click", () => setName(""));
 $("#renameBtn").addEventListener("click", () => { openGate(); $("#nameInput").focus(); });
 
 // ---------- 第 1 題 ----------
-const range = $("#score");
-range.addEventListener("input", () => { $("#scoreNum").textContent = range.value; });
-$("#voteBtn").addEventListener("click", async () => {
-  if (!me) return; const score = Number(range.value); $("#voteBtn").disabled = true;
-  try { await setDoc(doc(db,"votes",me.uid), {score, updatedAt: serverTimestamp()}); myVote = score; renderQ1(); }
-  catch(e){ showErr("分數沒有送出：" + (state.revealed ? "主持人已公布結果，作答已關閉。" : "請重新整理後再試。")); }
-  finally { $("#voteBtn").disabled = state.revealed; }
+// 由左到右：非常沒幫助 → 非常有幫助（手機上直排，非常有幫助在最上面）
+$("#lv5").innerHTML = [...LEVELS].reverse().map(l => `<button type="button" data-v="${l.v}" style="--o:${l.v}" aria-pressed="false">${l.t}</button>`).join("");
+let voting = false;
+$("#lv5").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-v]"); if (!b || !me || state.revealed || voting) return;
+  const score = Number(b.dataset.v), prev = myVote; voting = true; myVote = score; renderQ1();
+  try { await setDoc(doc(db,"votes",me.uid), {score, updatedAt: serverTimestamp()}); }
+  catch(err){ myVote = prev; renderQ1(); showErr("沒有送出：" + (state.revealed ? "主持人已公布結果，作答已關閉。" : "請重新整理後再試。")); }
+  finally { voting = false; }
 });
 function renderQ1(){
-  const st = $("#voteStat");
-  if (state.revealed) { st.textContent = myVote==null ? "結果已公布，作答已關閉。" : `你送出的是 ${myVote} 分。結果已公布，作答已關閉。`; }
-  else st.textContent = myVote==null ? "尚未送出" : `已送出 ${myVote} 分（公布前都可以改）`;
-  $("#voteBtn").disabled = state.revealed || !me; range.disabled = state.revealed;
-  $("#voteBtn").textContent = myVote==null ? "送出我的分數" : "更新我的分數";
-  const r = state.results; $("#results").hidden = !(state.revealed && r);
-  if (!(state.revealed && r)) return;
-  $("#rN").textContent = r.n; $("#rMean").textContent = r.n ? r.mean.toFixed(1) : "–"; $("#rMed").textContent = r.n ? r.median : "–";
-  $("#rBars").innerHTML = BINS.map((b,i) => { const c = r.bins[i]||0, p = r.n ? Math.round(c/r.n*100) : 0;
-    return `<div class="bar"><span class="t">${esc(b[2])}</span><div class="tr"><div class="f" style="width:${p}%"></div></div><span class="v">${p}%（${c} 人）</span></div>`; }).join("");
-  if (matchMedia("(max-width:600px)").matches) document.querySelectorAll("#rBars .t").forEach((t,i)=>t.textContent=BINS_SHORT[i]);
+  const st = $("#voteStat"), mine = levelText(myVote);
+  if (state.revealed) st.textContent = mine ? `你選的是「${mine}」。結果已公布，作答已關閉。` : "結果已公布，作答已關閉。";
+  else st.textContent = mine ? `已送出「${mine}」（公布前都可以改）` : "尚未作答";
+  document.querySelectorAll("#lv5 button").forEach(b => { b.setAttribute("aria-pressed", String(Number(b.dataset.v) === myVote)); b.disabled = state.revealed || !me; });
+  const r = state.results; const ok = state.revealed && r && Array.isArray(r.levels); $("#results").hidden = !ok;
+  if (!ok) return;
+  $("#rN").textContent = r.n; $("#rMean").textContent = r.n ? r.mean.toFixed(1) : "–";
+  $("#rPos").textContent = r.n ? Math.round(((r.levels[0]||0) + (r.levels[1]||0)) / r.n * 100) + "%" : "–";
+  $("#rBars").innerHTML = LEVELS.map((l,i) => { const c = r.levels[i]||0, p = r.n ? Math.round(c/r.n*100) : 0;
+    return `<div class="bar"><span class="t">${l.t}</span><div class="tr"><div class="f" style="width:${p}%"></div></div><span class="v">${p}%（${c} 人）</span></div>`; }).join("");
 }
+// 只計 1–5 的答案（舊的 0–100 測試分數不計）；levels 依「非常有幫助 → 非常沒幫助」排列
 function computeResults(scores){
-  const n = scores.length, s = [...scores].sort((a,b)=>a-b);
-  const bins = BINS.map(([lo,hi]) => s.filter(x => x>=lo && x<=hi).length);
+  const s = scores.filter(x => Number.isInteger(x) && x >= 1 && x <= 5), n = s.length;
+  const levels = LEVELS.map(l => s.filter(x => x === l.v).length);
   const mean = n ? s.reduce((a,b)=>a+b,0)/n : 0;
-  const median = n ? (n%2 ? s[(n-1)/2] : (s[n/2-1]+s[n/2])/2) : 0;
-  return {n, mean: Math.round(mean*10)/10, median, bins};
+  return {n, mean: Math.round(mean*10)/10, levels};
 }
 
 // ---------- 第 2 題 ----------
@@ -476,7 +478,7 @@ function setAdmin(on){
   if (on){ $("#adminWho").textContent = "主持人模式（這台電腦的瀏覽器會記住）"; renderQR();
     adminUnsub = onSnapshot(collection(db,"votes"), s => {
       const scores = s.docs.map(d => d.data().score).filter(x => typeof x === "number");
-      $("#aCount").textContent = scores.length; liveUpdate(computeResults(scores)); }); }
+      const r = computeResults(scores); $("#aCount").textContent = r.n; liveUpdate(r); }); }
   renderQ3();
 }
 $("#hostBtn").addEventListener("click", async () => {
@@ -541,7 +543,7 @@ else {
     unsubs.forEach(u => u()); unsubs = []; if (adminUnsub){ adminUnsub(); adminUnsub = null; }
     myVote = null;
     unsubs.push(onSnapshot(doc(db,"config","state"), s => { clearTimeout(timer); const d = s.data() || {}; state = {revealed: !!d.revealed, results: d.results || null}; renderQ1(); }, () => showErr("讀不到資料，請重新整理。")));
-    unsubs.push(onSnapshot(doc(db,"votes",user.uid), s => { myVote = s.exists() ? s.data().score : null; if (myVote != null && document.activeElement !== range){ range.value = myVote; $("#scoreNum").textContent = myVote; } renderQ1(); }));
+    unsubs.push(onSnapshot(doc(db,"votes",user.uid), s => { myVote = s.exists() ? s.data().score : null; renderQ1(); }));
     unsubs.push(onSnapshot(collection(db,"availability"), s => { avail = s.docs.map(d => ({id:d.id, ...d.data()})); renderQ2(); renderBoardDates(); }));
     unsubs.push(onSnapshot(collection(db,"ideas"), {includeMetadataChanges:true}, s => { setLive(!s.metadata.fromCache); applyIdeas(s); }));
   });
@@ -612,18 +614,18 @@ function liveUpdate(r){
     [["#lvDelta"],["#lvBigDelta"]].forEach(([q]) => { const el = $(q); el.textContent = txt; el.className = "d " + (up ? "up" : "down"); }); }
   if (lvHist.length === 0 || lvHist[lvHist.length-1] !== target) lvHist.push(target);
   if (lvHist.length > 300) lvHist.shift();
-  lvPrev = target; $("#lvBigN").textContent = $("#bScoreN").textContent = `${r.n} 人作答`;
+  lvPrev = target; $("#lvBigN").textContent = $("#bScoreN").textContent = `${r.n} 人作答 · 約「${levelText(Math.round(target))}」`;
   drawSpark(); tween(from, target);
 }
 function tween(a, b){
   cancelAnimationFrame(lvAnim);
   const show = v => { lvShown = v; const t = v.toFixed(1); $("#lvNum").textContent = t; $("#lvBigNum").textContent = t; $("#bScoreNum").textContent = t; };
   if (RM.matches || a === b){ show(b); return; }
-  const t0 = performance.now(), dur = 1400, amp = Math.max(4, Math.abs(b-a)*0.9);
+  const t0 = performance.now(), dur = 1400, amp = Math.max(0.35, Math.abs(b-a)*0.9);
   const step = now => { const p = Math.min(1, (now - t0) / dur);
     // 先往反方向晃、再衝過頭、最後停在新平均
     const wob = Math.sin(p * Math.PI * 3) * amp * (1 - p) * (1 - p);
-    show(Math.max(0, Math.min(100, a + (b - a) * (1 - Math.pow(1 - p, 3)) + wob)));
+    show(Math.max(1, Math.min(5, a + (b - a) * (1 - Math.pow(1 - p, 3)) + wob)));
     if (p < 1) lvAnim = requestAnimationFrame(step); else show(b); };
   lvAnim = requestAnimationFrame(step);
 }
@@ -631,11 +633,11 @@ function drawSpark(){
   ["#lvSpark","#lvBigSpark"].forEach(q => { const box = $(q); if (!box || box.closest("[hidden]")) return;
     const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
     const big = q !== "#lvSpark", pad = big ? 14 : 6, n = lvHist.length;
-    const x = i => pad + (n < 2 ? (W - 2*pad) : i * (W - 2*pad) / (n - 1)), y = v => pad + (100 - v) * (H - 2*pad) / 100;
+    const x = i => pad + (n < 2 ? (W - 2*pad) : i * (W - 2*pad) / (n - 1)), y = v => pad + (5 - v) * (H - 2*pad) / 4;
     const pts = lvHist.map((v,i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
     const col = big ? "#ff4f8b" : "var(--mag)", grid = big ? "rgba(255,255,255,.18)" : "var(--line)";
     const last = n ? `<circle cx="${x(n-1)}" cy="${y(lvHist[n-1])}" r="${big?8:4}" fill="${col}"/>` : "";
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${[0,50,100].map(g => `<line x1="${pad}" x2="${W-pad}" y1="${y(g)}" y2="${y(g)}" stroke="${grid}" stroke-dasharray="4 6"/>`).join("")}
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${[1,3,5].map(g => `<line x1="${pad}" x2="${W-pad}" y1="${y(g)}" y2="${y(g)}" stroke="${grid}" stroke-dasharray="4 6"/>`).join("")}
       <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${big?5:2.5}" stroke-linejoin="round" stroke-linecap="round"/>${last}</svg>`; });
 }
 const lvRO = new ResizeObserver(drawSpark); lvRO.observe($("#lvSpark")); lvRO.observe($("#lvBigSpark"));
