@@ -56,7 +56,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
       </div>
       <div class="who" id="who" hidden><span>你是</span><b id="whoName">匿名</b><button id="renameBtn" type="button">改名</button></div>
     </div>
-    <nav class="nav"><a href="#q1">1 · 2026 回顧</a><a href="#q2">2 · 2027 日期</a><a href="#q3">3 · 2027 期待</a></nav>
+    <nav class="nav"><a href="#q1">1 · 2026 回顧</a><a href="#q2">2 · 2027 日期與地區</a><a href="#q3">3 · 2027 期待</a></nav>
     <div class="live" id="live"><i></i><span id="liveTxt">連線中…</span></div>
     <div class="banner" id="cfgBanner" hidden>尚未設定 Firebase，網站目前無法儲存資料。</div>
     <div class="banner" id="errBanner" hidden></div>
@@ -148,12 +148,20 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 .tally .tr{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:6px}.tally .f{height:100%;background:var(--blue2);transition:width .4s}
 .wk.top1 .tally b{color:var(--mag)}
 .sum{margin:0 0 14px;font-weight:500}
+.qh{font-size:20px;margin:0 0 12px}.rg+.qh{margin-top:28px}
+.rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rg button{min-height:64px;border:2px solid var(--line);background:var(--bg);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:18px}
+.rg button small{font-size:13px;font-weight:500;color:var(--mute)}
+.rg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}.rg button[aria-pressed=true] small{color:#c9d4f2}
 @media(max-width:600px){.wk{grid-template-columns:auto minmax(0,1fr);gap:12px}.tally{grid-column:2;text-align:left;display:flex;gap:10px;align-items:center}.tally .tr{flex:1;margin:0}}
 </style>
 <section class="sec" id="q2">
-  <h2>2 · 2027 活動（兩天一夜）你哪些週末可以？</h2>
-  <p class="lead">可以複選，點了就自動儲存。每個週末後面標了已知的撞期或可辦的理由，右邊是目前勾選人數。</p>
+  <h2>2 · 2027 活動（兩天一夜）：地區與日期</h2>
+  <p class="lead">先選希望舉辦的地區（單選），再勾你可以的週末（可複選）。點了就自動儲存，隨時可以改。</p>
   <div class="panel">
+    <h3 class="qh">希望在哪一區舉辦？</h3>
+    <div class="rg" id="rgBox" role="group" aria-label="希望舉辦的地區"></div>
+    <h3 class="qh">你哪些週末可以？</h3>
     <p class="sum" id="wkSum">還沒有人選日期。</p>
     <div id="wkList"></div>
   </div>
@@ -243,7 +251,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 @keyframes slideIn{0%{opacity:0;transform:translateX(-40px) scale(.96)}100%{opacity:1;transform:none}}
 .lvneed{position:absolute;inset:0;background:#0b1f4b;display:grid;place-content:center;gap:18px;text-align:center;font-size:clamp(20px,2.4vw,30px);cursor:default}
 .lvneed button{justify-self:center;background:#fff;color:#0b1f4b;border:0;font-size:20px;padding:0 28px;min-height:56px}
-.bscore{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:stretch;background:rgba(255,255,255,.06);border-radius:16px;padding:clamp(12px,1.6vw,22px) clamp(16px,2vw,28px);min-height:clamp(150px,22vh,240px)}
+.bscore{position:relative;display:grid;grid-template-columns:auto minmax(0,1.35fr) minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:stretch;background:rgba(255,255,255,.06);border-radius:16px;padding:clamp(12px,1.6vw,22px) clamp(16px,2vw,28px);min-height:clamp(150px,22vh,240px)}
 @media(max-width:800px){.bscore{grid-template-columns:1fr;height:auto}.bsr{border-left:0;padding-left:0}}
 .bscore .lbl{font-size:clamp(14px,1.3vw,19px);color:#c9d4f2}
 .bscore .n{font-family:"Red Hat Display",sans-serif;font-weight:900;font-size:clamp(60px,9vh,120px);line-height:.95;color:#fff;font-variant-numeric:tabular-nums}
@@ -259,6 +267,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue2);cursor:pointe
 .bd:first-child .bar b{background:#ff4f8b}.bd .k{text-align:right;font-family:"Red Hat Display",sans-serif;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bd.pulse{animation:flash 1.2s ease-out}.bd .k.bump{animation:bump .9s cubic-bezier(.2,1.6,.4,1)}
 .bdempty{color:#9aa5c4;font-size:clamp(14px,1.4vw,20px)}
+.br{grid-template-columns:2.6em minmax(0,1fr) 5.6em}.br .k small{font-size:.65em;color:#9aa5c4;font-weight:700;margin-left:4px}
 .bneed{position:absolute;inset:0;border-radius:12px;background:#14275c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:clamp(16px,1.6vw,24px);padding:12px;text-align:center}
 .bneed button{background:#fff;color:#0b1f4b;border:0}
 @keyframes fadeMv{0%,75%{opacity:1}100%{opacity:0}}
@@ -299,7 +308,8 @@ footer button{border:0;background:transparent;color:var(--mute);font-weight:500;
   <div class="bh"><div><h2>Brain Summit 即時看板</h2><p id="bSum">掃 QR code 進網站，到第 3 題幫你認同的按讚</p></div><div class="bqr" id="bQr"></div><button class="bx" id="bClose" type="button">關閉</button></div>
   <div class="bscore"><div class="bsl"><div class="lbl">1 · 2026 Brain Summit 對業績的幫助 · 即時平均（1–5 分）</div><div class="n" id="bScoreNum">–</div><div class="lbl" id="bScoreN">0 人作答</div>
     <div class="bneed" id="bNeed" hidden><span>即時平均只有主持人看得到</span><button type="button" id="bLogin">主持人登入</button></div></div>
-    <div class="bsr"><div class="lbl" id="bDateSum">2 · 2027 日期 · 最多人可以的前三名</div><div class="bdl" id="bDates"></div></div></div>
+    <div class="bsr"><div class="lbl" id="bDateSum">2 · 2027 日期 · 最多人可以的前三名</div><div class="bdl" id="bDates"></div></div>
+    <div class="bsr"><div class="lbl" id="bRegSum">2 · 希望舉辦的地區</div><div class="bdl" id="bRegs"></div></div></div>
   <div class="bcols"><div class="bcol do"><h3><i></i>希望多做的事</h3><div class="blist" id="b-do"></div><div class="bmore" id="bmore-do"></div></div>
   <div class="bcol dont"><h3><i></i>希望不要做的事</h3><div class="blist" id="b-dont"></div><div class="bmore" id="bmore-dont"></div></div></div>
 </div>
@@ -337,6 +347,7 @@ const WEEKENDS = [
   {id:"0626", d:"6/26（六）– 6/27（日）", s:"ok", why:"沒查到撞期。"}
 ];
 const STATUS = {ok:"可舉辦", maybe:"待確認", no:"有衝突"};
+const REGIONS = [{id:"N", t:"北部"}, {id:"C", t:"中部"}, {id:"S", t:"南部"}];
 // 第 1 題五個程度：存成 1–5 分
 const LEVELS = [{v:5,t:"非常有幫助"},{v:4,t:"有幫助"},{v:3,t:"還好"},{v:2,t:"沒幫助"},{v:1,t:"非常沒幫助"}];
 const levelText = v => (LEVELS.find(l => l.v === v) || {}).t || "";
@@ -399,10 +410,16 @@ function computeResults(scores){
 function myWeekends(){ const m = avail.find(a => a.id === me?.uid); return m ? (m.weekends||[]) : []; }
 let saving = Promise.resolve();
 function saveAvail(list){
-  saving = saving.then(() => setDoc(doc(db,"availability",me.uid), {weekends:list, name: myName, updatedAt: serverTimestamp()}))
+  const reg = (avail.find(a => a.id === me.uid) || {}).region;
+  const data = {weekends:list, name: myName, updatedAt: serverTimestamp()}; if (reg) data.region = reg;
+  saving = saving.then(() => setDoc(doc(db,"availability",me.uid), data))
     .catch(() => showErr("日期沒有儲存成功，請重新整理後再試。"));
 }
 function renderQ2(){
+  const myReg = (avail.find(a => a.id === me?.uid) || {}).region, rc = {N:0, C:0, S:0};
+  avail.forEach(a => { if (a.region in rc) rc[a.region]++; });
+  const rn = rc.N + rc.C + rc.S;
+  $("#rgBox").innerHTML = REGIONS.map(r => `<button type="button" data-r="${r.id}" aria-pressed="${myReg === r.id}"${me?"":" disabled"}>${r.t}<small>${rc[r.id]} 人${rn ? `（${Math.round(rc[r.id]/rn*100)}%）` : ""}</small></button>`).join("");
   const mine = new Set(myWeekends()), counts = {}, names = {};
   WEEKENDS.forEach(w => { counts[w.id]=0; names[w.id]=[]; });
   avail.forEach(a => (a.weekends||[]).forEach(id => { if (id in counts){ counts[id]++; names[id].push(a.name || "匿名"); } }));
@@ -418,6 +435,11 @@ function renderQ2(){
       <div class="tally"><b>${c}</b><span class="small muted"> 人</span><div class="tr"><div class="f" style="width:${p}%"></div></div></div></div>`;
   }).join("");
 }
+$("#rgBox").addEventListener("click", e => {
+  const b = e.target.closest("button[data-r]"); if (!b || !me) return;
+  const m = avail.find(a => a.id === me.uid); if (m) m.region = b.dataset.r; else avail.push({id:me.uid, name:myName, weekends:[], region:b.dataset.r});
+  renderQ2(); renderBoardDates(); saveAvail(myWeekends());
+});
 $("#wkList").addEventListener("change", e => {
   if (!e.target.matches("input[type=checkbox]") || !me) return;
   const set = new Set(myWeekends()); e.target.checked ? set.add(e.target.dataset.id) : set.delete(e.target.dataset.id);
@@ -513,6 +535,8 @@ $("#csvBtn").addEventListener("click", async () => {
   rows.push("", ["週末","狀態","可以的人數","名單"].join(","));
   WEEKENDS.forEach(w => { const ns = avail.filter(a => (a.weekends||[]).includes(w.id)).map(a => a.name || "匿名");
     rows.push([q(w.d),q(STATUS[w.s]),ns.length,q(ns.join("、"))].join(",")); });
+  rows.push("", ["希望舉辦地區","人數","名單"].join(","));
+  REGIONS.forEach(r => { const ns = avail.filter(a => a.region === r.id).map(a => a.name || "匿名"); rows.push([q(r.t),ns.length,q(ns.join("、"))].join(",")); });
   try { await navigator.clipboard.writeText(String.fromCharCode(0xFEFF) + rows.join("\n")); $("#adminMsg").textContent = "已複製，可直接貼到 Excel。"; }
   catch(e){ $("#adminMsg").textContent = "瀏覽器不允許複製。"; }
 });
@@ -589,6 +613,13 @@ function renderBoardDates(){
     const dy = old - el.getBoundingClientRect().top; if (Math.abs(dy) < 1) return;
     el.animate([{transform:`translateY(${dy}px)`},{transform:"none"}], {duration:800, easing:"cubic-bezier(.2,.9,.25,1.15)"}); });
   WEEKENDS.forEach(w => bdPrev[w.id] = cnt[w.id]);
+  // 地區：固定北中南順序，最多人的那區用洋紅色
+  const rc = {N:0, C:0, S:0}; avail.forEach(a => { if (a.region in rc) rc[a.region]++; });
+  const rn = rc.N + rc.C + rc.S, rmax = Math.max(rc.N, rc.C, rc.S);
+  $("#bRegSum").textContent = `2 · 希望舉辦的地區（${rn} 人已選）`;
+  $("#bRegs").innerHTML = REGIONS.map(r => { const c = rc[r.id], bump = boardSeen && bdPrev["r"+r.id] != null && bdPrev["r"+r.id] !== c;
+    return `<div class="bd br${bump?" pulse":""}"><span class="dt">${r.t}</span><span class="bar"><b style="width:${rmax ? Math.round(c/rmax*100) : 0}%;${rmax && c === rmax ? "background:#ff4f8b" : "background:#7d9bff"}"></b></span><span class="k${bump?" bump":""}">${c} 人<small>${rn ? Math.round(c/rn*100) + "%" : ""}</small></span></div>`; }).join("");
+  REGIONS.forEach(r => bdPrev["r"+r.id] = rc[r.id]);
 }
 function openBoard(){
   boardOpen = true; boardSeen = false; $("#board").hidden = false; $("#bNeed").hidden = isAdmin; requestAnimationFrame(drawSpark);
