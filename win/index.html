@@ -162,6 +162,13 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
 .agenda .slot .v{font-size:20px;font-weight:800;color:var(--teal)}
 .agenda .slot .s{font-size:12px;color:var(--muted)}
 .tag.brand{background:#e8ecf7;color:#1f438f}
+.reqmsg{display:none;color:var(--no);font-size:13px;font-weight:700}
+.invalid .reqmsg{display:block;animation:blink .5s ease-in-out 0s 4}
+.invalid > label{color:var(--no)}
+.invalid .slots label{border-color:var(--no);background:var(--nobg)}
+.invalid .slots{animation:shake .45s}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
 #toast.show{opacity:1}
 </style>
@@ -276,7 +283,7 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
       <div class="agenda" id="agenda"></div>
       <form class="form-card" id="ideaForm">
         <h3>＋ 新增活動 idea</h3>
-        <div class="field"><label>這個 idea 跟哪個 brand 有關？（可複選）</label><div class="slots" id="newBrands"></div></div>
+        <div class="field" id="brandField"><label>這個 idea 跟哪個 brand 有關？<span style="color:var(--no)">*</span>（必填，可複選）</label><div class="slots" id="newBrands"></div><div class="reqmsg">⚠️ 請至少勾選一個 brand</div></div>
         <div class="field"><label>主題</label><input type="text" name="title" maxlength="80" required placeholder="例如：難治型癲癇的 add-on 策略 case sharing"></div>
         <div class="field"><label>內容</label><textarea name="content" maxlength="2000" required placeholder="想辦的形式、對象、想解決的問題、希望帶出的訊息…"></textarea></div>
         <div class="f2">
@@ -556,6 +563,17 @@ const BRANDS = [["DVG", "DVG"], ["EQF", "EQF"], ["MS", "MS"], ["FYC", "FYC"], ["
 const BRAND_TXT = Object.fromEntries(BRANDS);
 const brandChecks = (name, sel = []) => BRANDS.map(([k, t]) => `<label><input type="checkbox" name="${name}" value="${k}"${sel.includes(k) ? " checked" : ""}>${t}</label>`).join("");
 $("#newBrands").innerHTML = brandChecks("brand");
+function requireBrand(box, checked) {
+  if (checked.length) { box.classList.remove("invalid"); return true; }
+  box.classList.remove("invalid"); void box.offsetWidth; box.classList.add("invalid");
+  box.scrollIntoView({ behavior: "smooth", block: "center" });
+  toast("請至少勾選一個 brand 再送出");
+  return false;
+}
+document.addEventListener("change", e => {
+  const box = e.target.closest(".invalid");
+  if (box && e.target.matches('input[type=checkbox]') && box.querySelector("input:checked")) box.classList.remove("invalid");
+});
 let brandFilter = "ALL";
 function renderBrandFilter() {
   const cnt = k => S.ideas.filter(i => k === "ALL" || (i.brands || []).includes(k)).length;
@@ -576,7 +594,7 @@ function editSlotForm(i) {
   if (!same(i.by, me)) return "";
   if (!openEdit.has(i.id)) return `<div style="margin-top:6px"><button class="del" data-act="editslot" data-id="${esc(i.id)}">✎ 調整 brand／時長／時段</button></div>`;
   return `<form class="editslot" data-idea="${esc(i.id)}">
-    <div class="slots">${brandChecks("ebrand", i.brands || [])}</div>
+    <div class="ebrandBox"><div class="slots">${brandChecks("ebrand", i.brands || [])}</div><div class="reqmsg">⚠️ 請至少勾選一個 brand</div></div>
     <div class="row"><span class="meta">時長</span><select name="duration">${durOpts(i.duration || null)}</select></div>
     <div class="slots">${slotChecks("eslot", i.slots || [])}</div>
     <div class="row"><button class="btn sm" type="submit">儲存</button><button class="btn sm ghost" type="button" data-act="editslot" data-id="${esc(i.id)}">取消</button></div>
@@ -606,6 +624,7 @@ document.addEventListener("submit", safe(async e => {
   const f = e.target; if (!f.classList.contains("editslot")) return;
   e.preventDefault();
   const i = S.ideas.find(x => x.id === f.dataset.idea); if (!i) return;
+  if (!requireBrand(f.querySelector(".ebrandBox"), readSlots(f, "ebrand"))) return;
   const { id, ...rest } = i;
   const dur = parseInt(f.elements["duration"].value, 10) || null;
   await store.put("ideas", id, { ...rest, duration: dur, slots: readSlots(f, "eslot"), brands: readSlots(f, "ebrand") });
@@ -650,6 +669,7 @@ function renderIdeas() {
 }
 $("#ideaForm").addEventListener("submit", safe(async e => {
   e.preventDefault(); const f = e.target;
+  if (!requireBrand($("#brandField"), readSlots(f, "brand"))) return;
   const title = f.elements["title"].value.trim(), content = f.elements["content"].value.trim(), sp = f.elements["speaker"].value.trim(), mo = f.elements["moderator"].value.trim();
   if (!title || !content) return;
   const now = Date.now();
