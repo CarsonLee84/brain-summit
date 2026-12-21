@@ -147,6 +147,20 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
 .ntable .link{display:flex;gap:6px;align-items:center}
 .ntable .link input{padding:5px 8px;font-size:13px;width:150px}
 .sugg{background:var(--accentbg);border:1px solid var(--accent);color:#a6460b;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700;cursor:pointer}
+.slots{display:flex;flex-wrap:wrap;gap:6px}
+.slots label{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer;background:#fff;user-select:none}
+.slots input{margin:0;accent-color:var(--teal)}
+.slots label:has(input:checked){border-color:var(--teal2);background:var(--tealbg);color:var(--teal);font-weight:700}
+.ideameta{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.ideameta .tag{font-size:12px;padding:3px 9px}
+.ideameta .tag.none{background:#f1efe9;color:var(--muted);font-weight:600}
+.editslot{background:#faf8f3;border-radius:10px;padding:10px 12px;margin-top:8px;display:grid;gap:8px}
+.editslot select{width:auto;padding:6px 9px;font-size:13px}
+.agenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.agenda .slot{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.agenda .slot .k{font-size:12px;font-weight:700;color:var(--muted)}
+.agenda .slot .v{font-size:20px;font-weight:800;color:var(--teal)}
+.agenda .slot .s{font-size:12px;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
 #toast.show{opacity:1}
 </style>
@@ -257,6 +271,8 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
       <h2>Brand level idea：想辦的演講／學術活動</h2>
       <p class="lead">自由填寫想辦的演講或學術活動。講者、主持人可以先空著，之後你或其他同仁都能補上推薦人選；也可以 tag 同事（例如 Danny）請他補充。</p>
       <div id="ideaTodo"></div>
+      <div class="spread" style="align-items:center;margin-bottom:8px"><h3 style="margin:0;font-size:15px;color:var(--teal)">各時段目前的 idea</h3><button class="btn sm ghost" type="button" data-act="ideacsv">下載 idea 清單（CSV，排 agenda 用）</button></div>
+      <div class="agenda" id="agenda"></div>
       <form class="form-card" id="ideaForm">
         <h3>＋ 新增活動 idea</h3>
         <div class="field"><label>主題</label><input type="text" name="title" maxlength="80" required placeholder="例如：難治型癲癇的 add-on 策略 case sharing"></div>
@@ -268,6 +284,10 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
         <div class="f2">
           <div class="field"><label>🔔 Tag 同事補充人選（選填，多人用逗號分隔）</label><input type="text" name="tagUsers" maxlength="120" list="userList" placeholder="例如 Danny, Josh"></div>
           <div class="field"><label>請他們補充</label><select name="tagRole"><option value="both">Speaker 和 Moderator</option><option value="speaker">Speaker</option><option value="moderator">Moderator</option></select></div>
+        </div>
+        <div class="f2">
+          <div class="field"><label>時長</label><select name="duration" class="durSel"></select></div>
+          <div class="field"><label>希望時段（可複選）</label><div class="slots" id="newSlots"></div></div>
         </div>
         <button class="btn sm" type="submit">送出 idea</button>
       </form>
@@ -520,6 +540,61 @@ function todoHtml() {
   }).join("")}</ul></div>`;
 }
 
+/* ---------- 時長 / 時段 ---------- */
+const DURS = [15, 20, 30, 40, 45, 60, 90, 120];
+const SLOTS = [["d1am", "第一天上午"], ["d1pm", "第一天下午"], ["d1eve", "第一天晚上"], ["d2am", "第二天上午"], ["d2pm", "第二天下午"]];
+const SLOT_TXT = Object.fromEntries(SLOTS);
+const durOpts = sel => `<option value="">還不確定</option>` + DURS.map(d => `<option value="${d}"${d === sel ? " selected" : ""}>${d} 分鐘</option>`).join("");
+const slotChecks = (name, sel = []) => SLOTS.map(([k, t]) => `<label><input type="checkbox" name="${name}" value="${k}"${sel.includes(k) ? " checked" : ""}>${t}</label>`).join("");
+const readSlots = (f, name) => [...f.querySelectorAll(`input[name="${name}"]:checked`)].map(x => x.value);
+document.querySelectorAll(".durSel").forEach(x => x.innerHTML = durOpts());
+$("#newSlots").innerHTML = slotChecks("slot");
+const openEdit = new Set();
+function ideaMeta(i) {
+  const d = i.duration ? `<span class="tag">⏱ ${i.duration} 分鐘</span>` : `<span class="tag none">⏱ 時長未定</span>`;
+  const sl = (i.slots || []).length ? (i.slots || []).map(k => `<span class="tag acc">🕐 ${esc(SLOT_TXT[k] || k)}</span>`).join("") : `<span class="tag none">🕐 時段不限／未定</span>`;
+  return `<div class="ideameta">${d}${sl}</div>`;
+}
+function editSlotForm(i) {
+  if (!same(i.by, me)) return "";
+  if (!openEdit.has(i.id)) return `<div style="margin-top:6px"><button class="del" data-act="editslot" data-id="${esc(i.id)}">✎ 調整時長／時段</button></div>`;
+  return `<form class="editslot" data-idea="${esc(i.id)}">
+    <div class="row"><span class="meta">時長</span><select name="duration">${durOpts(i.duration || null)}</select></div>
+    <div class="slots">${slotChecks("eslot", i.slots || [])}</div>
+    <div class="row"><button class="btn sm" type="submit">儲存</button><button class="btn sm ghost" type="button" data-act="editslot" data-id="${esc(i.id)}">取消</button></div>
+  </form>`;
+}
+function renderAgenda() {
+  const cell = (label, list) => {
+    const mins = list.reduce((a, i) => a + (i.duration || 0), 0), und = list.filter(i => !i.duration).length;
+    return `<div class="slot"><div class="k">${label}</div><div class="v">${list.length} 個</div><div class="s">${mins ? `已知時長 ${mins} 分鐘` : "尚無時長"}${und ? `・${und} 個時長未定` : ""}</div></div>`;
+  };
+  $("#agenda").innerHTML = SLOTS.map(([k, t]) => cell(t, S.ideas.filter(i => (i.slots || []).includes(k)))).join("")
+    + cell("時段不限／未定", S.ideas.filter(i => !(i.slots || []).length))
+    + `<div class="s" style="grid-column:1/-1;font-size:12px;color:var(--muted)">勾了多個時段的 idea 會在每個時段各算一次。</div>`;
+}
+function downloadIdeasCsv() {
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const ppl = (id, r) => S.people.filter(p => p.ideaId === id && p.role === r).map(p => `${p.name}（by ${p.by}）`).join("；");
+  const rows = [["主題", "內容", "時長(分鐘)", "希望時段", "Speaker 人選", "Moderator 人選", "想參加人數", "提出人", "建立時間"]]
+    .concat([...S.ideas].sort((a, b) => a.ts - b.ts).map(i => [i.title, i.content, i.duration || "", (i.slots || []).map(k => SLOT_TXT[k] || k).join("、"),
+      ppl(i.id, "speaker"), ppl(i.id, "moderator"), votesOf("idea:" + i.id, "yes").length, i.by, new Date(i.ts).toLocaleString("zh-TW", { hour12: false })]));
+  const blob = new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  const d = new Date(), mon = d.toLocaleString("en", { month: "short" });
+  a.download = `${d.getFullYear()}-${mon}-${String(d.getDate()).padStart(2, "0")}-V1_WinTogether_ideas.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+document.addEventListener("submit", safe(async e => {
+  const f = e.target; if (!f.classList.contains("editslot")) return;
+  e.preventDefault();
+  const i = S.ideas.find(x => x.id === f.dataset.idea); if (!i) return;
+  const { id, ...rest } = i;
+  const dur = parseInt(f.elements["duration"].value, 10) || null;
+  await store.put("ideas", id, { ...rest, duration: dur, slots: readSlots(f, "eslot") });
+  openEdit.delete(id); renderAll(); toast("已更新時長／時段");
+}));
+
 /* ---------- 活動 idea ---------- */
 function peopleRow(idea, role, label) {
   const ps = S.people.filter(p => p.ideaId === idea.id && p.role === role).sort((a, b) => a.ts - b.ts);
@@ -532,6 +607,8 @@ function renderIdeas() {
     const t = "idea:" + i.id;
     return `<div class="card" id="idea-${esc(i.id)}">
       <div class="spread"><h3>${esc(i.title)}</h3><span class="meta" style="white-space:nowrap">${esc(i.by)} · ${ago(i.ts)} ${delBtn("ideas", i.id, i.by)}</span></div>
+      ${ideaMeta(i)}
+      ${editSlotForm(i)}
       <div class="idea-body">${esc(i.content)}</div>
       ${voteBtn(t, "yes", "🙋 我想參加", "like")}
       ${whoLine(t, "yes", "想參加")}
@@ -558,7 +635,8 @@ $("#ideaForm").addEventListener("submit", safe(async e => {
   const title = f.elements["title"].value.trim(), content = f.elements["content"].value.trim(), sp = f.elements["speaker"].value.trim(), mo = f.elements["moderator"].value.trim();
   if (!title || !content) return;
   const now = Date.now();
-  const id = await store.add("ideas", { title, content, by: me, ts: now });
+  const duration = parseInt(f.elements["duration"].value, 10) || null, slots = readSlots(f, "slot");
+  const id = await store.add("ideas", { title, content, by: me, ts: now, duration, slots });
   if (sp) await store.add("people", { ideaId: id, role: "speaker", name: sp, by: me, ts: now });
   if (mo) await store.add("people", { ideaId: id, role: "moderator", name: mo, by: me, ts: now });
   const tg = f.elements["tagUsers"].value.trim();
@@ -583,6 +661,8 @@ document.addEventListener("click", safe(async e => {
   const b = e.target.closest("[data-act]"); if (!b || !me) return;
   if (b.dataset.act === "vote") return toggleVote(b.dataset.t, b.dataset.v);
   if (b.dataset.act === "csv") return downloadCsv();
+  if (b.dataset.act === "ideacsv") return downloadIdeasCsv();
+  if (b.dataset.act === "editslot") { const id = b.dataset.id; openEdit.has(id) ? openEdit.delete(id) : openEdit.add(id); renderAll(); return; }
   if (b.dataset.act === "quicklink") return linkName(b.dataset.alias, b.dataset.to);
   if (b.dataset.act === "unlink") { await store.del("aliases", b.dataset.id); toast("已解除連結"); return; }
   if (b.dataset.act === "goto") {
@@ -692,7 +772,7 @@ function renderOverview() {
   const ideas = S.ideas.map(i => ({ ...i, c: votesOf("idea:" + i.id, "yes").length })).sort((a, b) => b.c - a.c || b.ts - a.ts).slice(0, 5);
   $("#ovIdeas").innerHTML = ideas.length ? `<ul class="feed">${ideas.map(i => {
     const sp = S.people.some(p => p.ideaId === i.id && p.role === "speaker");
-    return `<li><b>${esc(i.title)}</b> <span class="t">🙋 ${i.c}${sp ? "" : " · speaker 待推薦"}</span></li>`; }).join("")}</ul>` : `<div class="empty">還沒有 idea。</div>`;
+    return `<li><b>${esc(i.title)}</b> <span class="t">🙋 ${i.c}${i.duration ? " · " + i.duration + " 分鐘" : ""}${sp ? "" : " · speaker 待推薦"}</span></li>`; }).join("")}</ul>` : `<div class="empty">還沒有 idea。</div>`;
 
   const feed = [
     ...S.hotels.map(h => ({ ts: h.ts, t: `<b>${esc(h.by)}</b> 推薦了飯店「${esc(h.name)}」` })),
@@ -719,7 +799,7 @@ function renderAll() {
   nt.hidden = !td; nt.textContent = td ? "🔔" + td : "";
   $("#myTodo").innerHTML = $("#ideaTodo").innerHTML = todoHtml();
   $("#userList").innerHTML = S.users.map(u => `<option value="${esc(u.name)}">`).join("");
-  renderOverview(); renderHotels(); renderDates(); renderIdeas(); renderNames();
+  renderOverview(); renderHotels(); renderDates(); renderIdeas(); renderAgenda(); renderNames();
 }
 for (const col of Object.keys(S)) store.sub(col, docs => { S[col] = docs; renderAll(); });
 setInterval(renderAll, 60000); // 更新「幾分鐘前」
