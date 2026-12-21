@@ -287,7 +287,7 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
         </div>
         <div class="f2">
           <div class="field"><label>時長</label><select name="duration" class="durSel"></select></div>
-          <div class="field"><label>希望時段（可複選）</label><div class="slots" id="newSlots"></div></div>
+          <div class="field"><label>希望時段（選填）</label><div class="slots" id="newSlots"></div></div>
         </div>
         <button class="btn sm" type="submit">送出 idea</button>
       </form>
@@ -542,17 +542,18 @@ function todoHtml() {
 
 /* ---------- 時長 / 時段 ---------- */
 const DURS = [15, 20, 30, 40, 45, 60, 90, 120];
-const SLOTS = [["d1pm", "第一天下午"], ["d2am", "第二天早上"]];
+const SLOTS = [["d1pm", "第一天下午"], ["d2am", "第二天早上"], ["any", "未定／都可以"]];
 const SLOT_TXT = Object.fromEntries(SLOTS);
 const durOpts = sel => `<option value="">還不確定</option>` + DURS.map(d => `<option value="${d}"${d === sel ? " selected" : ""}>${d} 分鐘</option>`).join("");
-const slotChecks = (name, sel = []) => SLOTS.map(([k, t]) => `<label><input type="checkbox" name="${name}" value="${k}"${sel.includes(k) ? " checked" : ""}>${t}</label>`).join("");
+const slotChecks = (name, sel = []) => SLOTS.map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}"${sel.includes(k) ? " checked" : ""}>${t}</label>`).join("");
 const readSlots = (f, name) => [...f.querySelectorAll(`input[name="${name}"]:checked`)].map(x => x.value);
 document.querySelectorAll(".durSel").forEach(x => x.innerHTML = durOpts());
 $("#newSlots").innerHTML = slotChecks("slot");
 const openEdit = new Set();
 function ideaMeta(i) {
   const d = i.duration ? `<span class="tag">⏱ ${i.duration} 分鐘</span>` : `<span class="tag none">⏱ 時長未定</span>`;
-  const sl = (i.slots || []).length ? (i.slots || []).map(k => `<span class="tag acc">🕐 ${esc(SLOT_TXT[k] || k)}</span>`).join("") : `<span class="tag none">🕐 時段不限／未定</span>`;
+  const k = (i.slots || []).find(x => x !== "any");
+  const sl = k ? `<span class="tag acc">🕐 ${esc(SLOT_TXT[k] || k)}</span>` : `<span class="tag none">🕐 未定／都可以</span>`;
   return `<div class="ideameta">${d}${sl}</div>`;
 }
 function editSlotForm(i) {
@@ -569,15 +570,14 @@ function renderAgenda() {
     const mins = list.reduce((a, i) => a + (i.duration || 0), 0), und = list.filter(i => !i.duration).length;
     return `<div class="slot"><div class="k">${label}</div><div class="v">${list.length} 個</div><div class="s">${mins ? `已知時長 ${mins} 分鐘` : "尚無時長"}${und ? `・${und} 個時長未定` : ""}</div></div>`;
   };
-  $("#agenda").innerHTML = SLOTS.map(([k, t]) => cell(t, S.ideas.filter(i => (i.slots || []).includes(k)))).join("")
-    + cell("時段不限／未定", S.ideas.filter(i => !(i.slots || []).length))
-    + `<div class="s" style="grid-column:1/-1;font-size:12px;color:var(--muted)">勾了多個時段的 idea 會在每個時段各算一次。</div>`;
+  const slotOf = i => (i.slots || []).find(x => x !== "any") || "any";
+  $("#agenda").innerHTML = SLOTS.map(([k, t]) => cell(t, S.ideas.filter(i => slotOf(i) === k))).join("");
 }
 function downloadIdeasCsv() {
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const ppl = (id, r) => S.people.filter(p => p.ideaId === id && p.role === r).map(p => `${p.name}（by ${p.by}）`).join("；");
   const rows = [["主題", "內容", "時長(分鐘)", "希望時段", "Speaker 人選", "Moderator 人選", "想參加人數", "提出人", "建立時間"]]
-    .concat([...S.ideas].sort((a, b) => a.ts - b.ts).map(i => [i.title, i.content, i.duration || "", (i.slots || []).map(k => SLOT_TXT[k] || k).join("、"),
+    .concat([...S.ideas].sort((a, b) => a.ts - b.ts).map(i => [i.title, i.content, i.duration || "", SLOT_TXT[(i.slots || []).find(x => x !== "any")] || "未定／都可以",
       ppl(i.id, "speaker"), ppl(i.id, "moderator"), votesOf("idea:" + i.id, "yes").length, i.by, new Date(i.ts).toLocaleString("zh-TW", { hour12: false })]));
   const blob = new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
