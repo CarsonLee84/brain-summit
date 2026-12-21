@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brain Summit 2027 · Win Together</title>
+<style>
+:root{
+  --ink:#1d2a30; --muted:#5f6d73; --line:#e3e0d8; --bg:#f6f4ef; --card:#fff;
+  --teal:#0f4c5c; --teal2:#1f6f80; --tealbg:#e6f0f1;
+  --accent:#e36414; --accentbg:#fdeee4; --ok:#2f7d4a; --okbg:#e5f3e9; --no:#b23a48; --nobg:#f8e6e8;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--teal2)}
+button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* ---------- login ---------- */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(1200px 600px at 10% -10%,#d7e8ea 0,transparent 60%),radial-gradient(900px 500px at 110% 110%,#fbe3d3 0,transparent 55%),var(--bg)}
+.login-card{width:100%;max-width:420px;background:var(--card);border-radius:22px;padding:34px 28px 28px;box-shadow:0 20px 60px -20px rgba(15,76,92,.35)}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.login-card h1{margin:6px 0 4px;font-size:30px;line-height:1.15;color:var(--teal)}
+.login-card p{margin:0 0 22px;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:13px;font-weight:600;color:var(--muted)}
+input[type=text],input[type=date],textarea,select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;outline:none;transition:border-color .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--teal2)}
+textarea{resize:vertical;min-height:84px}
+.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;background:var(--teal);color:#fff;transition:transform .05s,opacity .15s}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.full{width:100%}
+.btn.ghost{background:transparent;color:var(--teal);border:1.5px solid var(--line)}
+.btn.sm{padding:7px 12px;font-size:13px}
+.hint{font-size:12px;color:var(--muted);margin-top:10px}
+
+/* ---------- app shell ---------- */
+header.top{background:var(--teal);color:#fff;padding:18px 20px 0;position:relative;overflow:hidden}
+header.top::after{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.06)}
+.top-row{max-width:980px;margin:0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;position:relative;z-index:1}
+.top h1{margin:2px 0 2px;font-size:24px}
+.top .sub{opacity:.8;font-size:13px}
+.top .eyebrow{color:#ffb98a}
+.me{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:999px;padding:5px 6px 5px 12px;font-size:13px;white-space:nowrap}
+.me button{background:#fff;color:var(--teal);border:0;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+nav.tabs{max-width:980px;margin:16px auto 0;display:flex;gap:4px;overflow-x:auto;position:relative;z-index:1;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{background:transparent;border:0;color:rgba(255,255,255,.75);padding:10px 14px 12px;font-weight:700;cursor:pointer;border-radius:10px 10px 0 0;white-space:nowrap}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--teal)}
+nav.tabs .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:rgba(255,255,255,.18);font-size:11px;line-height:18px;text-align:center}
+nav.tabs button[aria-selected=true] .n{background:var(--tealbg)}
+
+main{max-width:980px;margin:0 auto;padding:20px 16px 80px}
+.banner{border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:16px}
+.banner.demo{background:var(--accentbg);color:#8a3b0a}
+.banner.err{background:var(--nobg);color:var(--no)}
+section h2{font-size:19px;margin:4px 0 4px;color:var(--teal)}
+section .lead{color:var(--muted);margin:0 0 16px;font-size:14px}
+.grid{display:grid;gap:14px}
+@media(min-width:760px){.grid.two{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border-radius:var(--r);padding:16px 18px;border:1px solid var(--line)}
+.card.hl{border:2px solid var(--accent);box-shadow:0 8px 24px -14px rgba(227,100,20,.6)}
+.card h3{margin:0;font-size:17px}
+.card .meta{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--tealbg);color:var(--teal)}
+.tag.acc{background:var(--accentbg);color:#a6460b}
+.tag.user{background:#efeae0;color:#6a5a3a}
+ul.facts{margin:10px 0 8px;padding-left:18px;color:#34444a;font-size:14px}
+ul.facts li{margin:2px 0}
+.links{font-size:12px;display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.reason{background:#faf8f3;border-left:3px solid var(--accent);padding:8px 10px;border-radius:0 8px 8px 0;margin:10px 0;font-size:14px;white-space:pre-wrap}
+.vote{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.vote .c{font-variant-numeric:tabular-nums}
+.vote.yes.on{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.vote.no.on{background:var(--nobg);border-color:var(--no);color:var(--no)}
+.vote.like.on{background:var(--accentbg);border-color:var(--accent);color:#a6460b}
+.who{font-size:12px;color:var(--muted);margin-top:6px}
+.who b{color:var(--ink);font-weight:600}
+.del{background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline;padding:0}
+.del:hover{color:var(--no)}
+.form-card{background:var(--card);border:1.5px dashed #c9c3b5;border-radius:var(--r);padding:16px 18px;margin-bottom:16px}
+.form-card h3{margin:0 0 10px;font-size:15px}
+.f2{display:grid;gap:10px}
+@media(min-width:640px){.f2{grid-template-columns:1fr 1fr}}
+.conflicts{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;font-size:13px}
+.conflicts span{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.conflicts b{color:var(--no)}
+.idea-body{white-space:pre-wrap;margin:8px 0 10px;font-size:14px}
+.people{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;display:grid;gap:6px}
+.people .lab{font-size:12px;font-weight:700;color:var(--muted);width:82px;flex:none}
+.pchip{display:inline-flex;align-items:center;gap:6px;background:var(--tealbg);border-radius:8px;padding:4px 9px;font-size:13px}
+.pchip small{color:var(--muted)}
+.pchip .x{background:none;border:0;cursor:pointer;color:var(--muted);padding:0;font-size:14px;line-height:1}
+.pending{font-size:13px;color:#a6460b;font-style:italic}
+.addp{display:grid;grid-template-columns:110px 1fr auto;gap:6px;margin-top:8px}
+.addp input,.addp select{padding:7px 9px;font-size:13px}
+@media(max-width:480px){.addp{grid-template-columns:1fr 1fr}.addp .btn{grid-column:1/-1}}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.stat .k{font-size:12px;color:var(--muted);font-weight:600}
+.stat .v{font-size:26px;font-weight:800;color:var(--teal);line-height:1.2}
+.bar{display:grid;grid-template-columns:minmax(90px,170px) 1fr 30px;gap:10px;align-items:center;font-size:13px;margin:7px 0}
+.bar .track{height:10px;background:#efece5;border-radius:999px;overflow:hidden}
+.bar .fill{height:100%;background:var(--teal2);border-radius:999px}
+.bar .num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#efece5}
+.dbar .y{background:var(--ok)} .dbar .n{background:var(--no)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.feed li:last-child{border-bottom:0}
+.feed .t{color:var(--muted);font-size:12px;margin-left:6px}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--accent);color:#fff}
+.todo{background:var(--accentbg);border:1.5px solid var(--accent);border-radius:var(--r);padding:12px 16px;margin-bottom:16px}
+.todo h3{margin:0 0 6px;font-size:15px;color:#a6460b}
+.todo ul{margin:0;padding:0;list-style:none}
+.todo li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #f3cdb3;font-size:14px}
+.todo li:first-child{border-top:0}
+.todo .btn{white-space:nowrap;flex:none}
+.tchip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:3px 9px;font-size:13px}
+.tchip.pend{border-color:var(--accent);background:var(--accentbg)}
+.tchip.done{color:var(--muted)}
+.tchip small{color:var(--muted)}
+.tchip .x{background:none;border:0;cursor:pointer;color:var(--muted);padding:0;font-size:14px;line-height:1}
+.addt{display:grid;grid-template-columns:1fr 150px auto;gap:6px;margin-top:6px}
+.addt input,.addt select{padding:7px 9px;font-size:13px}
+@media(max-width:480px){.addt{grid-template-columns:1fr 1fr}.addt .btn{grid-column:1/-1}}
+.card.flash{animation:flash 1.6s}
+@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:none}}
+.ntable{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+.ntable th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ntable td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ntable tr:last-child td{border-bottom:0}
+.ntable tr.warn td:first-child{border-left:3px solid var(--accent)}
+.ntable .num{text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ntable .num b{color:var(--ink)}
+.ntable .link{display:flex;gap:6px;align-items:center}
+.ntable .link input{padding:5px 8px;font-size:13px;width:150px}
+.sugg{background:var(--accentbg);border:1px solid var(--accent);color:#a6460b;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="login">
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <div class="eyebrow">Brain Summit 2027</div>
+    <h1>Win Together</h1>
+    <p>一起決定飯店、日期，和今年想辦的學術活動。輸入名字就能開始，大家填的內容彼此都看得到。</p>
+    <div class="field">
+      <label for="nameIn">你的名字</label>
+      <input type="text" id="nameIn" maxlength="30" placeholder="例如 Josh、Carson、Danny…" required>
+    </div>
+    <button class="btn full" type="submit">進入</button>
+    <div class="hint">之後在同一個瀏覽器打開會自動記住你的名字。請大家用一致的稱呼，才不會一人算兩票。</div>
+  </form>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <div class="eyebrow">Brain Summit 2027 · 兩天一夜</div>
+        <h1>Win Together</h1>
+        <div class="sub">大家的意見即時同步</div>
+      </div>
+      <div class="me"><span id="meName"></span><button id="switchBtn" type="button">換人</button></div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="overview" aria-selected="true">總覽</button>
+      <button role="tab" data-tab="hotels">飯店<span class="n" id="nHotels">0</span></button>
+      <button role="tab" data-tab="dates">日期<span class="n" id="nDates">0</span></button>
+      <button role="tab" data-tab="ideas">活動 idea<span class="n" id="nIdeas">0</span><span class="n alert" id="nTodo" hidden></span></button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="banner"></div>
+
+    <!-- OVERVIEW -->
+    <section id="tab-overview">
+      <h2>目前大家的意見</h2>
+      <p class="lead">即時統計，每個人填的內容都會出現在這裡。</p>
+      <div id="myTodo"></div>
+      <div class="stats" id="stats"></div>
+      <div class="grid two">
+        <div class="card"><h3>飯店人氣</h3><div id="ovHotels"></div></div>
+        <div class="card"><h3>日期：可以 vs 有衝突</h3><div id="ovDates"></div></div>
+        <div class="card"><h3>最多人想參加的活動 idea</h3><div id="ovIdeas"></div></div>
+        <div class="card"><h3>最新動態</h3><ul class="feed" id="ovFeed"></ul></div>
+      </div>
+    </section>
+
+    <!-- HOTELS -->
+    <section id="tab-hotels" hidden>
+      <h2>飯店</h2>
+      <p class="lead">按「我想住這間」表達偏好，可以選不只一間。沒有你想要的？在下面推薦新飯店，並寫下原因。</p>
+      <div class="grid two" id="hotelList"></div>
+      <h2 style="margin-top:26px">同仁推薦的飯店</h2>
+      <form class="form-card" id="hotelForm">
+        <h3>＋ 推薦新飯店</h3>
+        <div class="f2">
+          <div class="field"><label>飯店名稱</label><input type="text" name="name" maxlength="60" required placeholder="例如：台中○○酒店"></div>
+          <div class="field"><label>建議原因</label><input type="text" name="reason" maxlength="500" required placeholder="例如：離高鐵近、會議室大小剛好、有團體價…"></div>
+        </div>
+        <button class="btn sm" type="submit">送出推薦</button>
+      </form>
+      <div class="grid two" id="hotelSuggest"></div>
+    </section>
+
+    <!-- DATES -->
+    <section id="tab-dates" hidden>
+      <h2>日期</h2>
+      <p class="lead">告訴大家這個日期你可不可以。有更好的日期？在下面提議，並說明原因。</p>
+      <div class="conflicts">
+        <span>已知撞期：</span>
+        <span><b>5/29–30</b> 台灣神經學會年會（重大衝突）</span>
+        <span><b>6/19</b> 腦中風學會夏季會</span>
+      </div>
+      <div class="grid" id="dateList"></div>
+      <h2 style="margin-top:26px">我要提議新日期</h2>
+      <form class="form-card" id="dateForm">
+        <h3>＋ 提議新日期</h3>
+        <div class="f2">
+          <div class="field"><label>第一天</label><input type="date" name="start" min="2027-01-01" max="2027-12-31" required></div>
+          <div class="field"><label>第二天（選填，留空則自動帶入隔天）</label><input type="date" name="end" min="2027-01-01" max="2027-12-31"></div>
+        </div>
+        <div class="field"><label>原因</label><textarea name="reason" maxlength="500" required placeholder="例如：6/26 當週有門診大會、這週比較不會撞到醫院活動…"></textarea></div>
+        <button class="btn sm" type="submit">送出提議</button>
+      </form>
+      <div class="grid" id="dateSuggest"></div>
+    </section>
+
+    <!-- NAMES（只用網址 #names 進入，不在分頁列） -->
+    <section id="tab-names" hidden>
+      <h2>名字對照</h2>
+      <p class="lead">同一個人可能用了不同名字（例如登入用「Carson Lee」，別人 tag 時寫「Carson」）。把別名連到正式名字後，tag 通知、投票人數、自己的刪除權限都會合併計算。資料不會被改寫，隨時可以解除連結。</p>
+      <div class="row" style="margin-bottom:14px"><button class="btn sm" data-act="csv" type="button">下載名字清單（CSV）</button><span class="meta" id="namesMeta"></span></div>
+      <div class="card" style="padding:6px 0;overflow-x:auto"><table class="ntable" id="namesTable"></table></div>
+    </section>
+
+    <!-- IDEAS -->
+    <section id="tab-ideas" hidden>
+      <h2>Brand level idea：想辦的演講／學術活動</h2>
+      <p class="lead">自由填寫想辦的演講或學術活動。講者、主持人可以先空著，之後你或其他同仁都能補上推薦人選；也可以 tag 同事（例如 Danny）請他補充。</p>
+      <div id="ideaTodo"></div>
+      <form class="form-card" id="ideaForm">
+        <h3>＋ 新增活動 idea</h3>
+        <div class="field"><label>主題</label><input type="text" name="title" maxlength="80" required placeholder="例如：難治型癲癇的 add-on 策略 case sharing"></div>
+        <div class="field"><label>內容</label><textarea name="content" maxlength="2000" required placeholder="想辦的形式、對象、想解決的問題、希望帶出的訊息…"></textarea></div>
+        <div class="f2">
+          <div class="field"><label>建議 Speaker（可留白）</label><input type="text" name="speaker" maxlength="40" placeholder="例如：○○醫院 ○醫師"></div>
+          <div class="field"><label>建議 Moderator（可留白）</label><input type="text" name="moderator" maxlength="40" placeholder="可留白，讓其他同仁補"></div>
+        </div>
+        <div class="f2">
+          <div class="field"><label>🔔 Tag 同事補充人選（選填，多人用逗號分隔）</label><input type="text" name="tagUsers" maxlength="120" list="userList" placeholder="例如 Danny, Josh"></div>
+          <div class="field"><label>請他們補充</label><select name="tagRole"><option value="both">Speaker 和 Moderator</option><option value="speaker">Speaker</option><option value="moderator">Moderator</option></select></div>
+        </div>
+        <button class="btn sm" type="submit">送出 idea</button>
+      </form>
+      <div class="grid" id="ideaList"></div>
+    </section>
+  </main>
+</div>
+
+<datalist id="userList"></datalist>
+<datalist id="allNameList"></datalist>
+<div id="toast"></div>
+
+<script type="module">
+/* =========================================================
+   Firebase 設定：把 Firebase Console → 專案設定 → 你的應用程式
+   裡的 firebaseConfig 貼進來。留空 = 示範模式（資料只存在這台瀏覽器）。
+   ========================================================= */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAWjmhskMbI8hXXEf9Ofu-3aUmcef0M6FU",
+  authDomain: "brain-summit-2027.firebaseapp.com",
+  projectId: "brain-summit-2027",
+  storageBucket: "brain-summit-2027.firebasestorage.app",
+  messagingSenderId: "39961336413",
+  appId: "1:39961336413:web:24642069159e01920d4bb4"
+};
+const FB_VER = "10.12.2";
+const P = "bs27_"; // Firestore collection 前綴
+
+/* ---------- 預設資料 ---------- */
+const HOTELS = [
+  { id:"lin", name:"林酒店", area:"西屯", tag:"會議空間最大、彈性最高",
+    facts:["309 間客房","最大會議廳可容納上千人，也有中小型會議室","到高鐵站：計程車約 17 分鐘、車資約 300 元"],
+    links:[["Cvent","https://cvent.com/venues/zh-CHT/taichung/hotel/the-lin-hotel-taichung/venue-4be5085d-f09d-4b0d-afd4-93d35e239b64"],
+           ["Tripool 車資","https://www.tripool.app/taxi-private-car/679791525e97-53f0531782b15712592791525e97"]] },
+  { id:"millennium", name:"台中日月千禧酒店", area:"七期", tag:"規模剛好",
+    facts:["237 間客房和套房","宴會廳和多功能會議室最多可容納 350 人","高鐵台中站搭 153 號公車到市政惠文路口，下車走 2 分鐘；計程車約 17 分鐘"],
+    links:[["Cvent","https://www-eur.cvent.com/venues/zh-CHT/taichung-city/hotel/millennium-hotel-taichung/venue-efe17536-7f08-4e58-9360-061797e5caf2"]] },
+  { id:"meridien", name:"台中艾美酒店", area:"台中火車站旁", tag:"設備最新、可搭台鐵",
+    facts:["228 間客房","無柱大宴會廳：680 人劇院式座位或 450 人晚宴","離高鐵站約 15 分鐘；北部同仁也可以搭台鐵"],
+    links:[["Cvent","https://www.cvent.com/venues/zh-CHT/taichung/hotel/le-m%C3%A9ridien-taichung/venue-26f5d7ee-2949-47c8-869e-0d9e8b4954e9"]] },
+  { id:"evergreen", name:"長榮桂冠酒店（台中）", area:"台灣大道", tag:"老牌五星",
+    facts:["官方規劃 354 間客房、6 間餐廳","2024 年再次取得觀光署五星級認證","Cvent 登記客房數為 197 間，與官方不一致，實際可訂房數待確認"],
+    links:[["NOWnews","https://www.nownews.com/news/6516132"],
+           ["Cvent","https://www.cvent.com/venues/zh-CHT/-/hotel/evergreen-laurel-hotel-taichung-/venue-d52cfccd-b269-48b3-959d-bf5d91c277dc"]] }
+];
+const DEFAULT_DATE = { id:"default", start:"2027-06-26", end:"2027-06-27" };
+
+/* ---------- 小工具 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const WD = "日一二三四五六";
+const fmtD = s => { const d = new Date(s + "T00:00:00"); return isNaN(d) ? s : `${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`; };
+const fmtRange = (a, b) => b && b !== a ? `${fmtD(a)} – ${fmtD(b)}` : fmtD(a);
+const ago = ts => { const s = (Date.now() - ts) / 1000;
+  if (s < 60) return "剛剛"; if (s < 3600) return Math.floor(s/60) + " 分鐘前";
+  if (s < 86400) return Math.floor(s/3600) + " 小時前"; const d = new Date(ts); return `${d.getMonth()+1}/${d.getDate()}`; };
+const idSafe = s => encodeURIComponent(s.toLowerCase()).replace(/\./g, "%2E");
+const cleanName = s => s.replace(/\s+/g, " ").trim().slice(0, 30);
+const lsGet = k => { try { return localStorage.getItem(k); } catch(e) { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e) {} };
+let toastT;
+const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); };
+
+/* ---------- 資料層：Firebase 或 示範模式 ---------- */
+function localStore() {
+  const KEY = "bs27_demo_v1"; let data = {};
+  const load = () => { try { data = JSON.parse(lsGet(KEY) || "{}"); } catch(e) {} };
+  const save = () => lsSet(KEY, JSON.stringify(data));
+  const subs = {};
+  const emit = col => (subs[col] || []).forEach(cb => cb(Object.entries(data[col] || {}).map(([id, v]) => ({ id, ...v }))));
+  load();
+  addEventListener("storage", e => { if (e.key === KEY) { load(); Object.keys(subs).forEach(emit); } });
+  return {
+    mode: "demo",
+    sub(col, cb) { (subs[col] = subs[col] || []).push(cb); setTimeout(() => emit(col)); },
+    async add(col, v) { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); (data[col] = data[col] || {})[id] = v; save(); emit(col); return id; },
+    async put(col, id, v) { (data[col] = data[col] || {})[id] = v; save(); emit(col); },
+    async del(col, id) { if (data[col]) delete data[col][id]; save(); emit(col); }
+  };
+}
+async function cloudStore() {
+  const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+  const appMod = await import(base + "firebase-app.js");
+  const fs = await import(base + "firebase-firestore.js");
+  const db = fs.getFirestore(appMod.initializeApp(FIREBASE_CONFIG));
+  return {
+    mode: "cloud",
+    sub(col, cb) { fs.onSnapshot(fs.collection(db, P + col),
+      s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))),
+      e => showBanner("err", "讀取雲端資料失敗：" + e.message + "（請確認 Firestore 規則已發布，或公司網路是否擋住 Firebase）")); },
+    async add(col, v) { return (await fs.addDoc(fs.collection(db, P + col), v)).id; },
+    put(col, id, v) { return fs.setDoc(fs.doc(db, P + col, id), v); },
+    del(col, id) { return fs.deleteDoc(fs.doc(db, P + col, id)); }
+  };
+}
+function showBanner(kind, msg) { $("#banner").innerHTML = `<div class="banner ${kind}">${esc(msg)}</div>`; }
+
+let store;
+if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
+  try { store = await cloudStore(); }
+  catch (e) { store = localStore(); showBanner("err", "連不上 Firebase（" + e.message + "），目前改為示範模式：資料只存在這台瀏覽器，別人看不到。"); }
+} else {
+  store = localStore();
+  showBanner("demo", "示範模式：尚未設定 Firebase，資料只存在這台瀏覽器，別人看不到。設定好之後就會自動變成多人共用。");
+}
+
+/* ---------- 狀態 ---------- */
+const S = { hotels: [], dates: [], ideas: [], people: [], votes: [], users: [], tags: [], aliases: [] };
+let me = null;
+
+/* ---------- 名字對照：alias → 正式名字 ---------- */
+const eq = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+function canon(n) {
+  let k = String(n ?? "").trim();
+  for (let i = 0; i < 6; i++) { const a = S.aliases.find(x => eq(x.alias, k)); if (!a) break; k = a.canonical; }
+  return k;
+}
+const key = n => canon(n).toLowerCase();
+const same = (a, b) => key(a) === key(b);
+const safe = fn => async (...a) => { try { await fn(...a); } catch (e) { toast("儲存失敗：" + (e.message || e)); } };
+
+/* ---------- 登入 ---------- */
+function enter(name) {
+  const hit = S.users.find(u => u.name.toLowerCase() === name.toLowerCase());
+  me = hit ? hit.name : name;
+  lsSet("bs27_me", me);
+  $("#meName").textContent = me;
+  $("#login").hidden = true; $("#app").hidden = false;
+  store.put("users", idSafe(me), { name: me, lastSeen: Date.now() }).catch(() => {});
+  renderAll();
+}
+$("#loginForm").addEventListener("submit", e => { e.preventDefault(); const n = cleanName($("#nameIn").value); if (n) enter(n); });
+$("#switchBtn").addEventListener("click", () => { lsSet("bs27_me", null); me = null; $("#app").hidden = true; $("#login").hidden = false; $("#nameIn").value = ""; $("#nameIn").focus(); });
+
+/* ---------- 分頁 ---------- */
+function showTab(t) {
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "tab-" + t);
+  if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t);
+}
+document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => { showTab(b.dataset.tab); scrollTo(0, 0); }));
+
+/* ---------- 投票 ---------- */
+const votesOf = (t, v) => {
+  const m = new Map();
+  for (const x of S.votes) if (x.target === t) { const k = key(x.user), o = m.get(k); if (!o || x.ts > o.ts) m.set(k, x); }
+  return [...m.values()].filter(x => !v || x.v === v);
+};
+const myVote = t => votesOf(t).find(x => same(x.user, me));
+const toggleVote = safe(async (t, v) => {
+  const m = myVote(t);
+  if (m && m.v === v) { await store.del("votes", m.id); return; }
+  if (m && m.id !== t + "~" + idSafe(me)) await store.del("votes", m.id);
+  await store.put("votes", t + "~" + idSafe(me), { target: t, user: me, v, ts: Date.now() });
+});
+const names = arr => arr.map(x => esc(canon(x.user))).join("、");
+function voteBtn(t, v, label, cls) {
+  const on = myVote(t)?.v === v ? " on" : "";
+  return `<button class="vote ${cls}${on}" data-act="vote" data-t="${esc(t)}" data-v="${v}">${label} <span class="c">${votesOf(t, v).length}</span></button>`;
+}
+function whoLine(t, v, prefix) { const a = votesOf(t, v); return a.length ? `<div class="who">${prefix}：<b>${names(a)}</b></div>` : ""; }
+const delBtn = (col, id, by) => same(by, me) ? `<button class="del" data-act="del" data-col="${col}" data-id="${esc(id)}">刪除</button>` : "";
+
+/* ---------- 飯店 ---------- */
+function renderHotels() {
+  $("#hotelList").innerHTML = HOTELS.map(h => {
+    const t = "hotel:" + h.id;
+    return `<div class="card">
+      <div class="spread"><h3>${esc(h.name)}</h3><span class="tag">${esc(h.area)}</span></div>
+      <div style="margin-top:6px"><span class="tag acc">${esc(h.tag)}</span></div>
+      <ul class="facts">${h.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+      <div class="links">${h.links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div>
+      ${voteBtn(t, "yes", "👍 我想住這間", "like")}
+      ${whoLine(t, "yes", "想住")}
+    </div>`;
+  }).join("");
+  const sug = [...S.hotels].sort((a, b) => votesOf("hotel:" + b.id, "yes").length - votesOf("hotel:" + a.id, "yes").length || b.ts - a.ts);
+  $("#hotelSuggest").innerHTML = sug.length ? sug.map(h => {
+    const t = "hotel:" + h.id;
+    return `<div class="card">
+      <div class="spread"><h3>${esc(h.name)}</h3><span class="tag user">同仁推薦</span></div>
+      <div class="reason">${esc(h.reason)}</div>
+      <div class="row" style="justify-content:space-between">${voteBtn(t, "yes", "👍 我也想住", "like")}<span class="meta">${esc(h.by)} · ${ago(h.ts)} ${delBtn("hotels", h.id, h.by)}</span></div>
+      ${whoLine(t, "yes", "想住")}
+    </div>`;
+  }).join("") : `<div class="empty">還沒有人推薦新飯店。</div>`;
+}
+$("#hotelForm").addEventListener("submit", safe(async e => {
+  e.preventDefault(); const f = e.target, name = f.elements["name"].value.trim(), reason = f.elements["reason"].value.trim();
+  if (!name || !reason) return;
+  await store.add("hotels", { name, reason, by: me, ts: Date.now() }); f.reset(); toast("已送出推薦");
+}));
+
+/* ---------- 日期 ---------- */
+function dateCard(d, isDefault) {
+  const t = "date:" + d.id, y = votesOf(t, "yes"), n = votesOf(t, "no");
+  return `<div class="card${isDefault ? " hl" : ""}">
+    <div class="spread"><h3>${fmtRange(d.start, d.end)}</h3>
+      ${isDefault ? `<span class="tag acc">預設 · 目前最沒有衝突</span>` : `<span class="tag user">同仁提議</span>`}</div>
+    ${isDefault ? `<div class="meta" style="margin-top:4px">避開 5/29–30 神經學會年會與 6/19 腦中風學會夏季會</div>` : `<div class="reason">${esc(d.reason)}</div>`}
+    <div class="row" style="margin-top:10px">${voteBtn(t, "yes", "✓ 我可以", "yes")}${voteBtn(t, "no", "✕ 我有衝突", "no")}
+      ${isDefault ? "" : `<span class="meta" style="margin-left:auto">${esc(d.by)} · ${ago(d.ts)} ${delBtn("dates", d.id, d.by)}</span>`}</div>
+    ${whoLine(t, "yes", "可以")}${whoLine(t, "no", "有衝突")}
+  </div>`;
+}
+function renderDates() {
+  $("#dateList").innerHTML = dateCard(DEFAULT_DATE, true);
+  const sug = [...S.dates].sort((a, b) => a.start.localeCompare(b.start));
+  $("#dateSuggest").innerHTML = sug.length ? sug.map(d => dateCard(d, false)).join("") : `<div class="empty">還沒有人提議其他日期。</div>`;
+}
+$("#dateForm").addEventListener("submit", safe(async e => {
+  e.preventDefault(); const f = e.target, start = f.elements["start"].value, reason = f.elements["reason"].value.trim();
+  let end = f.elements["end"].value;
+  if (!start || !reason) return;
+  if (!end) { const d = new Date(start + "T00:00:00"); d.setDate(d.getDate() + 1); end = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+  if (end < start) { toast("第二天不能早於第一天"); return; }
+  await store.add("dates", { start, end, reason, by: me, ts: Date.now() }); f.reset(); toast("已送出新日期提議");
+}));
+
+/* ---------- Tag 同事 ---------- */
+const ROLE_TXT = { speaker: "Speaker", moderator: "Moderator", both: "Speaker / Moderator" };
+const tagDone = t => t.done || S.people.some(p => p.ideaId === t.ideaId && same(p.by, t.user) && (t.role === "both" || p.role === t.role));
+const myTodos = () => S.tags.filter(t => same(t.user, me) && !tagDone(t) && S.ideas.some(i => i.id === t.ideaId));
+async function addTags(ideaId, raw, role) {
+  const list = [...new Set(String(raw).split(/[,，、;；]+/).map(cleanName).filter(Boolean))];
+  let n = 0;
+  for (let name of list) {
+    const u = S.users.find(x => eq(x.name, name)); if (u) name = u.name;
+    if (S.tags.some(t => t.ideaId === ideaId && same(t.user, name) && t.role === role && !tagDone(t))) continue;
+    await store.add("tags", { ideaId, user: name, role, by: me, ts: Date.now() }); n++;
+  }
+  return n;
+}
+function tagRow(i) {
+  const ts = S.tags.filter(t => t.ideaId === i.id).sort((a, b) => a.ts - b.ts);
+  const chips = ts.map(t => {
+    const d = tagDone(t), mine = same(t.user, me);
+    return `<span class="tchip ${d ? "done" : "pend"}">${d ? "✓" : "⏳"} ${esc(canon(t.user))} <small>${ROLE_TXT[t.role] || ""} · by ${esc(t.by)}</small>`
+      + (!d && mine ? ` <button class="del" data-act="tagdone" data-id="${esc(t.id)}">我沒有建議</button>` : "")
+      + (same(t.by, me) ? `<button class="x" title="取消 tag" data-act="del" data-col="tags" data-id="${esc(t.id)}">×</button>` : "")
+      + `</span>`;
+  }).join("");
+  return `<div class="row"><span class="lab">🔔 已 tag</span>${chips || `<span class="meta">尚未 tag 同事</span>`}</div>`;
+}
+function todoHtml() {
+  const td = myTodos(); if (!td.length) return "";
+  return `<div class="todo"><h3>🔔 有 ${td.length} 個活動 idea 等你補充人選</h3><ul>${td.map(t => {
+    const i = S.ideas.find(x => x.id === t.ideaId);
+    return `<li><span><b>${esc(t.by)}</b> 請你為「${esc(i.title)}」推薦 ${ROLE_TXT[t.role] || ""}</span><button class="btn sm" data-act="goto" data-id="${esc(i.id)}">去補充</button></li>`;
+  }).join("")}</ul></div>`;
+}
+
+/* ---------- 活動 idea ---------- */
+function peopleRow(idea, role, label) {
+  const ps = S.people.filter(p => p.ideaId === idea.id && p.role === role).sort((a, b) => a.ts - b.ts);
+  const chips = ps.map(p => `<span class="pchip">${esc(p.name)} <small>by ${esc(p.by)}</small>${same(p.by, me) ? `<button class="x" title="移除" data-act="del" data-col="people" data-id="${esc(p.id)}">×</button>` : ""}</span>`).join("");
+  return `<div class="row"><span class="lab">${label}</span>${chips || `<span class="pending">待推薦</span>`}</div>`;
+}
+function renderIdeas() {
+  const list = [...S.ideas].sort((a, b) => votesOf("idea:" + b.id, "yes").length - votesOf("idea:" + a.id, "yes").length || b.ts - a.ts);
+  $("#ideaList").innerHTML = list.length ? list.map(i => {
+    const t = "idea:" + i.id;
+    return `<div class="card" id="idea-${esc(i.id)}">
+      <div class="spread"><h3>${esc(i.title)}</h3><span class="meta" style="white-space:nowrap">${esc(i.by)} · ${ago(i.ts)} ${delBtn("ideas", i.id, i.by)}</span></div>
+      <div class="idea-body">${esc(i.content)}</div>
+      ${voteBtn(t, "yes", "🙋 我想參加", "like")}
+      ${whoLine(t, "yes", "想參加")}
+      <div class="people">
+        ${peopleRow(i, "speaker", "Speaker")}
+        ${peopleRow(i, "moderator", "Moderator")}
+        ${tagRow(i)}
+        <form class="addp" data-idea="${esc(i.id)}">
+          <select name="role"><option value="speaker">Speaker</option><option value="moderator">Moderator</option></select>
+          <input type="text" name="name" maxlength="40" placeholder="推薦人選，例如 ○○醫院 ○醫師" required>
+          <button class="btn sm ghost" type="submit">＋ 推薦</button>
+        </form>
+        <form class="addt" data-idea="${esc(i.id)}">
+          <input type="text" name="who" list="userList" maxlength="120" placeholder="Tag 同事補充，例如 Danny" required>
+          <select name="trole"><option value="both">兩者都補</option><option value="speaker">補 Speaker</option><option value="moderator">補 Moderator</option></select>
+          <button class="btn sm ghost" type="submit">🔔 Tag</button>
+        </form>
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty">還沒有活動 idea，來當第一個吧！</div>`;
+}
+$("#ideaForm").addEventListener("submit", safe(async e => {
+  e.preventDefault(); const f = e.target;
+  const title = f.elements["title"].value.trim(), content = f.elements["content"].value.trim(), sp = f.elements["speaker"].value.trim(), mo = f.elements["moderator"].value.trim();
+  if (!title || !content) return;
+  const now = Date.now();
+  const id = await store.add("ideas", { title, content, by: me, ts: now });
+  if (sp) await store.add("people", { ideaId: id, role: "speaker", name: sp, by: me, ts: now });
+  if (mo) await store.add("people", { ideaId: id, role: "moderator", name: mo, by: me, ts: now });
+  const tg = f.elements["tagUsers"].value.trim();
+  const n = tg ? await addTags(id, tg, f.elements["tagRole"].value) : 0;
+  f.reset(); toast(n ? `已新增活動 idea，並 tag ${n} 位同事` : "已新增活動 idea");
+}));
+document.addEventListener("submit", safe(async e => {
+  const f = e.target; if (!f.classList.contains("addt")) return;
+  e.preventDefault(); const raw = f.elements["who"].value.trim(); if (!raw) return;
+  const n = await addTags(f.dataset.idea, raw, f.elements["trole"].value);
+  toast(n ? `已 tag ${n} 位同事，他們打開網站就會看到` : "這位同事已經被 tag 過了");
+}));
+document.addEventListener("submit", safe(async e => {
+  const f = e.target; if (!f.classList.contains("addp")) return;
+  e.preventDefault(); const name = f.elements["name"].value.trim(); if (!name) return;
+  await store.add("people", { ideaId: f.dataset.idea, role: f.elements["role"].value, name, by: me, ts: Date.now() });
+  toast("已加入推薦人選");
+}));
+
+/* ---------- 刪除 / 投票 事件 ---------- */
+document.addEventListener("click", safe(async e => {
+  const b = e.target.closest("[data-act]"); if (!b || !me) return;
+  if (b.dataset.act === "vote") return toggleVote(b.dataset.t, b.dataset.v);
+  if (b.dataset.act === "csv") return downloadCsv();
+  if (b.dataset.act === "quicklink") return linkName(b.dataset.alias, b.dataset.to);
+  if (b.dataset.act === "unlink") { await store.del("aliases", b.dataset.id); toast("已解除連結"); return; }
+  if (b.dataset.act === "goto") {
+    showTab("ideas");
+    const el = document.getElementById("idea-" + b.dataset.id);
+    if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+    return;
+  }
+  if (b.dataset.act === "tagdone") {
+    const t = S.tags.find(x => x.id === b.dataset.id); if (!t) return;
+    const { id, ...rest } = t; await store.put("tags", id, { ...rest, done: true }); toast("已標記完成");
+    return;
+  }
+  if (b.dataset.act === "del") {
+    const col = b.dataset.col, id = b.dataset.id;
+    if (!confirm(col === "people" ? "移除這位推薦人選？" : "確定刪除？刪除後大家都看不到。")) return;
+    await store.del(col, id);
+    if (col === "ideas") {
+      for (const p of S.people.filter(p => p.ideaId === id)) await store.del("people", p.id);
+      for (const t of S.tags.filter(t => t.ideaId === id)) await store.del("tags", t.id);
+    }
+    toast("已刪除");
+  }
+}));
+
+/* ---------- 名字對照 ---------- */
+function allNames() {
+  const m = new Map();
+  const add = (n, src, ts) => {
+    n = String(n ?? "").trim(); if (!n) return;
+    const k = n.toLowerCase(); let o = m.get(k);
+    if (!o) m.set(k, o = { name: n, login: 0, tagged: 0, post: 0, vote: 0, last: 0 });
+    o[src]++; o.last = Math.max(o.last, ts || 0);
+  };
+  S.users.forEach(u => add(u.name, "login", u.lastSeen));
+  S.tags.forEach(t => { add(t.user, "tagged", t.ts); add(t.by, "post", t.ts); });
+  [...S.hotels, ...S.dates, ...S.ideas, ...S.people].forEach(x => add(x.by, "post", x.ts));
+  S.votes.forEach(v => add(v.user, "vote", v.ts));
+  return [...m.values()];
+}
+function suggestFor(o, list) {
+  const a = o.name.toLowerCase(), first = a.split(/[\s._-]+/)[0];
+  // 只往「比較長、有登入過」的名字建議，例如 Carson → Carson Lee，避免兩邊互相建議
+  const c = list.find(x => x !== o && x.login && x.name.length > o.name.length &&
+    (x.name.toLowerCase().includes(a) || x.name.toLowerCase().split(/[\s._-]+/)[0] === first));
+  return c ? c.name : "";
+}
+function renderNames() {
+  const list = allNames();
+  const linkOf = n => S.aliases.find(x => eq(x.alias, n));
+  // 沒登入過但被 tag 的名字排最前面（最可能是對不上的名字）
+  list.sort((a, b) => ((b.tagged && !b.login) - (a.tagged && !a.login)) || a.name.localeCompare(b.name));
+  $("#allNameList").innerHTML = list.map(o => `<option value="${esc(o.name)}">`).join("");
+  const unmatched = list.filter(o => o.tagged && !o.login && !linkOf(o.name)).length;
+  $("#namesMeta").textContent = `共 ${list.length} 個名字` + (unmatched ? `，其中 ${unmatched} 個被 tag 但沒人用這個名字登入過` : "");
+  $("#namesTable").innerHTML = `<tr><th>名字</th><th>登入</th><th>被 tag</th><th>發表</th><th>投票</th><th>最後出現</th><th>連結到正式名字</th></tr>` +
+    (list.length ? list.map(o => {
+      const l = linkOf(o.name), warn = o.tagged && !o.login && !l;
+      const sg = !l ? suggestFor(o, list) : "";
+      const cell = l
+        ? `→ <b>${esc(canon(o.name))}</b> <button class="del" data-act="unlink" data-id="${esc(l.id)}">解除</button>`
+        : `<form class="link nlink" data-alias="${esc(o.name)}"><input type="text" name="to" list="allNameList" maxlength="30" placeholder="正式名字">`
+          + `<button class="btn sm ghost" type="submit">連結</button>`
+          + (sg ? `<button class="sugg" type="button" data-act="quicklink" data-alias="${esc(o.name)}" data-to="${esc(sg)}">是 ${esc(sg)}？</button>` : "")
+          + `</form>`;
+      const n = v => v ? `<b>${v}</b>` : "–";
+      return `<tr class="${warn ? "warn" : ""}"><td><b>${esc(o.name)}</b></td><td class="num">${o.login ? "✓" : "–"}</td><td class="num">${n(o.tagged)}</td><td class="num">${n(o.post)}</td><td class="num">${n(o.vote)}</td><td class="num">${o.last ? ago(o.last) : "–"}</td><td>${cell}</td></tr>`;
+    }).join("") : `<tr><td colspan="7" class="empty">還沒有任何名字。</td></tr>`);
+}
+const linkName = safe(async (alias, to) => {
+  to = cleanName(to);
+  if (!to || eq(alias, to)) { toast("請選一個不同的名字"); return; }
+  if (same(to, alias) || eq(canon(to), alias)) { toast("這樣會形成循環連結"); return; }
+  const real = allNames().find(o => eq(o.name, to)); if (real) to = real.name;
+  await store.put("aliases", idSafe(alias), { alias, canonical: to, by: me, ts: Date.now() });
+  toast(`已把「${alias}」連到「${canon(to)}」`);
+});
+document.addEventListener("submit", e => {
+  const f = e.target; if (!f.classList.contains("nlink")) return;
+  e.preventDefault(); linkName(f.dataset.alias, f.elements["to"].value);
+});
+function downloadCsv() {
+  const q = v => `"${String(v).replace(/"/g, '""')}"`;
+  const rows = [["名字", "有登入", "被tag次數", "發表次數", "投票次數", "目前連結到"]]
+    .concat(allNames().sort((a, b) => a.name.localeCompare(b.name)).map(o => [o.name, o.login ? "Y" : "", o.tagged, o.post, o.vote, eq(canon(o.name), o.name) ? "" : canon(o.name)]));
+  const blob = new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  const d = new Date(), mon = d.toLocaleString("en", { month: "short" });
+  a.download = `${d.getFullYear()}-${mon}-${String(d.getDate()).padStart(2, "0")}-V1_WinTogether_names.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- 總覽 ---------- */
+function renderOverview() {
+  const allHotels = [...HOTELS.map(h => ({ id: h.id, name: h.name })), ...S.hotels.map(h => ({ id: h.id, name: h.name + "（推薦）" }))]
+    .map(h => ({ ...h, c: votesOf("hotel:" + h.id, "yes").length })).sort((a, b) => b.c - a.c);
+  const maxH = Math.max(1, ...allHotels.map(h => h.c));
+  $("#ovHotels").innerHTML = allHotels.map(h => `<div class="bar"><span class="nm" title="${esc(h.name)}">${esc(h.name)}</span><div class="track"><div class="fill" style="width:${h.c / maxH * 100}%"></div></div><span class="num">${h.c}</span></div>`).join("");
+
+  const allDates = [DEFAULT_DATE, ...[...S.dates].sort((a, b) => a.start.localeCompare(b.start))];
+  $("#ovDates").innerHTML = allDates.map(d => {
+    const y = votesOf("date:" + d.id, "yes").length, n = votesOf("date:" + d.id, "no").length, tot = Math.max(1, y + n);
+    return `<div style="margin:10px 0"><div class="spread" style="font-size:13px"><span>${fmtRange(d.start, d.end)}${d.id === "default" ? " <span class='tag acc'>預設</span>" : ""}</span><span><b style="color:var(--ok)">${y}</b> 可以 · <b style="color:var(--no)">${n}</b> 衝突</span></div>
+      <div class="dbar" style="margin-top:4px"><div class="y" style="width:${y / tot * 100}%"></div><div class="n" style="width:${n / tot * 100}%"></div></div></div>`;
+  }).join("");
+
+  const ideas = S.ideas.map(i => ({ ...i, c: votesOf("idea:" + i.id, "yes").length })).sort((a, b) => b.c - a.c || b.ts - a.ts).slice(0, 5);
+  $("#ovIdeas").innerHTML = ideas.length ? `<ul class="feed">${ideas.map(i => {
+    const sp = S.people.some(p => p.ideaId === i.id && p.role === "speaker");
+    return `<li><b>${esc(i.title)}</b> <span class="t">🙋 ${i.c}${sp ? "" : " · speaker 待推薦"}</span></li>`; }).join("")}</ul>` : `<div class="empty">還沒有 idea。</div>`;
+
+  const feed = [
+    ...S.hotels.map(h => ({ ts: h.ts, t: `<b>${esc(h.by)}</b> 推薦了飯店「${esc(h.name)}」` })),
+    ...S.dates.map(d => ({ ts: d.ts, t: `<b>${esc(d.by)}</b> 提議日期 ${fmtRange(d.start, d.end)}` })),
+    ...S.ideas.map(i => ({ ts: i.ts, t: `<b>${esc(i.by)}</b> 新增活動 idea「${esc(i.title)}」` })),
+    ...S.tags.map(t => { const i = S.ideas.find(x => x.id === t.ideaId); return i ? { ts: t.ts, t: `<b>${esc(t.by)}</b> tag 了 ${esc(t.user)} 為「${esc(i.title)}」補充 ${ROLE_TXT[t.role] || ""}` } : null; }).filter(Boolean),
+    ...S.people.map(p => { const i = S.ideas.find(x => x.id === p.ideaId); return i ? { ts: p.ts, t: `<b>${esc(p.by)}</b> 推薦 ${esc(p.name)} 擔任「${esc(i.title)}」的 ${p.role === "speaker" ? "Speaker" : "Moderator"}` } : null; }).filter(Boolean)
+  ].sort((a, b) => b.ts - a.ts).slice(0, 8);
+  $("#ovFeed").innerHTML = feed.length ? feed.map(f => `<li>${f.t}<span class="t">${ago(f.ts)}</span></li>`).join("") : `<li class="empty">還沒有動態。</li>`;
+
+  $("#stats").innerHTML = [
+    ["新飯店推薦", S.hotels.length], ["新日期提議", S.dates.length],
+    ["活動 idea", S.ideas.length], ["推薦講者／主持人", S.people.length]
+  ].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+}
+
+/* ---------- 渲染 ---------- */
+function renderAll() {
+  if (!me) return;
+  $("#nHotels").textContent = HOTELS.length + S.hotels.length;
+  $("#nDates").textContent = 1 + S.dates.length;
+  $("#nIdeas").textContent = S.ideas.length;
+  const td = myTodos().length, nt = $("#nTodo");
+  nt.hidden = !td; nt.textContent = td ? "🔔" + td : "";
+  $("#myTodo").innerHTML = $("#ideaTodo").innerHTML = todoHtml();
+  $("#userList").innerHTML = S.users.map(u => `<option value="${esc(u.name)}">`).join("");
+  renderOverview(); renderHotels(); renderDates(); renderIdeas(); renderNames();
+}
+for (const col of Object.keys(S)) store.sub(col, docs => { S[col] = docs; renderAll(); });
+setInterval(renderAll, 60000); // 更新「幾分鐘前」
+
+/* ---------- 啟動 ---------- */
+const startTab = (location.hash || "").slice(1);
+showTab(["overview", "hotels", "dates", "ideas", "names"].includes(startTab) ? startTab : "overview");
+addEventListener("hashchange", () => { const t = location.hash.slice(1); if (["overview", "hotels", "dates", "ideas", "names"].includes(t)) showTab(t); });
+const saved = lsGet("bs27_me");
+if (saved) enter(saved); else $("#nameIn").focus();
+</script>
+</body>
+</html>
