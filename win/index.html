@@ -611,7 +611,7 @@ function renderAgenda() {
 function downloadIdeasCsv() {
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const ppl = (id, r) => S.people.filter(p => p.ideaId === id && p.role === r).map(p => `${p.name}（by ${p.by}）`).join("；");
-  const rows = [["Brand", "主題", "內容", "時長(分鐘)", "希望時段", "Speaker 人選", "Moderator 人選", "想參加人數", "提出人", "建立時間"]]
+  const rows = [["Brand", "主題", "內容", "時長(分鐘)", "希望時段", "Speaker 人選", "Moderator 人選", "列為優先人數(⭐)", "提出人", "建立時間"]]
     .concat([...S.ideas].sort((a, b) => a.ts - b.ts).map(i => [(i.brands || []).map(k => BRAND_TXT[k] || k).join("、"), i.title, i.content, i.duration || "", SLOT_TXT[(i.slots || []).find(x => x !== "any")] || "未定／都可以",
       ppl(i.id, "speaker"), ppl(i.id, "moderator"), votesOf("idea:" + i.id, "yes").length, i.by, new Date(i.ts).toLocaleString("zh-TW", { hour12: false })]));
   const blob = new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -647,8 +647,8 @@ function renderIdeas() {
       ${ideaMeta(i)}
       ${editSlotForm(i)}
       <div class="idea-body">${esc(i.content)}</div>
-      ${voteBtn(t, "yes", "🙋 我想參加", "like")}
-      ${whoLine(t, "yes", "想參加")}
+      ${voteBtn(t, "yes", "⭐ 列為優先", "like")}
+      ${whoLine(t, "yes", "列為優先")}
       <div class="people">
         ${peopleRow(i, "speaker", "Speaker")}
         ${peopleRow(i, "moderator", "Moderator")}
@@ -812,7 +812,7 @@ function renderOverview() {
   const ideas = S.ideas.map(i => ({ ...i, c: votesOf("idea:" + i.id, "yes").length })).sort((a, b) => b.c - a.c || b.ts - a.ts).slice(0, 5);
   $("#ovIdeas").innerHTML = ideas.length ? `<ul class="feed">${ideas.map(i => {
     const sp = S.people.some(p => p.ideaId === i.id && p.role === "speaker");
-    return `<li><b>${esc(i.title)}</b> <span class="t">🙋 ${i.c}${i.duration ? " · " + i.duration + " 分鐘" : ""}${sp ? "" : " · speaker 待推薦"}</span></li>`; }).join("")}</ul>` : `<div class="empty">還沒有 idea。</div>`;
+    return `<li><b>${esc(i.title)}</b> <span class="t">⭐ ${i.c}${i.duration ? " · " + i.duration + " 分鐘" : ""}${sp ? "" : " · speaker 待推薦"}</span></li>`; }).join("")}</ul>` : `<div class="empty">還沒有 idea。</div>`;
 
   const feed = [
     ...S.hotels.map(h => ({ ts: h.ts, t: `<b>${esc(h.by)}</b> 推薦了飯店「${esc(h.name)}」` })),
