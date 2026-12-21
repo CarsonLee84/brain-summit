@@ -542,7 +542,7 @@ function todoHtml() {
 
 /* ---------- 時長 / 時段 ---------- */
 const DURS = [15, 20, 30, 40, 45, 60, 90, 120];
-const SLOTS = [["d1am", "第一天上午"], ["d1pm", "第一天下午"], ["d1eve", "第一天晚上"], ["d2am", "第二天上午"], ["d2pm", "第二天下午"]];
+const SLOTS = [["d1pm", "第一天下午"], ["d2am", "第二天早上"]];
 const SLOT_TXT = Object.fromEntries(SLOTS);
 const durOpts = sel => `<option value="">還不確定</option>` + DURS.map(d => `<option value="${d}"${d === sel ? " selected" : ""}>${d} 分鐘</option>`).join("");
 const slotChecks = (name, sel = []) => SLOTS.map(([k, t]) => `<label><input type="checkbox" name="${name}" value="${k}"${sel.includes(k) ? " checked" : ""}>${t}</label>`).join("");
