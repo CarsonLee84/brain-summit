@@ -161,6 +161,7 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
 .agenda .slot .k{font-size:12px;font-weight:700;color:var(--muted)}
 .agenda .slot .v{font-size:20px;font-weight:800;color:var(--teal)}
 .agenda .slot .s{font-size:12px;color:var(--muted)}
+.tag.brand{background:#e8ecf7;color:#1f438f}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
 #toast.show{opacity:1}
 </style>
@@ -262,7 +263,7 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
     <section id="tab-names" hidden>
       <h2>名字對照</h2>
       <p class="lead">同一個人可能用了不同名字（例如登入用「Carson Lee」，別人 tag 時寫「Carson」）。把別名連到正式名字後，tag 通知、投票人數、自己的刪除權限都會合併計算。資料不會被改寫，隨時可以解除連結。</p>
-      <div class="row" style="margin-bottom:14px"><button class="btn sm" data-act="csv" type="button">下載名字清單（CSV）</button><span class="meta" id="namesMeta"></span></div>
+      <div class="row" style="margin-bottom:14px"><button class="btn sm" data-act="csv" type="button">下載名字清單（CSV）</button><button class="btn sm ghost" data-act="ideacsv" type="button">下載 idea 清單（CSV，排 agenda 用）</button><span class="meta" id="namesMeta"></span></div>
       <div class="card" style="padding:6px 0;overflow-x:auto"><table class="ntable" id="namesTable"></table></div>
     </section>
 
@@ -271,10 +272,11 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
       <h2>Brand level idea：想辦的演講／學術活動</h2>
       <p class="lead">自由填寫想辦的演講或學術活動。講者、主持人可以先空著，之後你或其他同仁都能補上推薦人選；也可以 tag 同事（例如 Danny）請他補充。</p>
       <div id="ideaTodo"></div>
-      <div class="spread" style="align-items:center;margin-bottom:8px"><h3 style="margin:0;font-size:15px;color:var(--teal)">各時段目前的 idea</h3><button class="btn sm ghost" type="button" data-act="ideacsv">下載 idea 清單（CSV，排 agenda 用）</button></div>
+      <div class="spread" style="align-items:center;margin-bottom:8px"><h3 style="margin:0;font-size:15px;color:var(--teal)">各時段目前的 idea</h3></div>
       <div class="agenda" id="agenda"></div>
       <form class="form-card" id="ideaForm">
         <h3>＋ 新增活動 idea</h3>
+        <div class="field"><label>這個 idea 跟哪個 brand 有關？（可複選）</label><div class="slots" id="newBrands"></div></div>
         <div class="field"><label>主題</label><input type="text" name="title" maxlength="80" required placeholder="例如：難治型癲癇的 add-on 策略 case sharing"></div>
         <div class="field"><label>內容</label><textarea name="content" maxlength="2000" required placeholder="想辦的形式、對象、想解決的問題、希望帶出的訊息…"></textarea></div>
         <div class="f2">
@@ -291,6 +293,7 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
         </div>
         <button class="btn sm" type="submit">送出 idea</button>
       </form>
+      <div class="row" style="margin:4px 0 10px"><span class="meta">篩選 brand：</span><div class="slots" id="brandFilter"></div></div>
       <div class="grid" id="ideaList"></div>
     </section>
   </main>
@@ -549,17 +552,31 @@ const slotChecks = (name, sel = []) => SLOTS.map(([k, t]) => `<label><input type
 const readSlots = (f, name) => [...f.querySelectorAll(`input[name="${name}"]:checked`)].map(x => x.value);
 document.querySelectorAll(".durSel").forEach(x => x.innerHTML = durOpts());
 $("#newSlots").innerHTML = slotChecks("slot");
+const BRANDS = [["DVG", "DVG"], ["EQF", "EQF"], ["MS", "MS"], ["FYC", "FYC"], ["LEQ", "LEQ"], ["OTHER", "unbranded/other"], ["MED", "Medical"]];
+const BRAND_TXT = Object.fromEntries(BRANDS);
+const brandChecks = (name, sel = []) => BRANDS.map(([k, t]) => `<label><input type="checkbox" name="${name}" value="${k}"${sel.includes(k) ? " checked" : ""}>${t}</label>`).join("");
+$("#newBrands").innerHTML = brandChecks("brand");
+let brandFilter = "ALL";
+function renderBrandFilter() {
+  const cnt = k => S.ideas.filter(i => k === "ALL" || (i.brands || []).includes(k)).length;
+  const none = S.ideas.filter(i => !(i.brands || []).length).length;
+  $("#brandFilter").innerHTML = [["ALL", "全部"], ...BRANDS, ...(none ? [["NONE", "未標註"]] : [])].map(([k, t]) =>
+    `<label><input type="radio" name="bf" value="${k}" data-act="bfilter"${brandFilter === k ? " checked" : ""}>${t} ${k === "NONE" ? none : cnt(k)}</label>`).join("");
+}
+const brandMatch = i => brandFilter === "ALL" || (brandFilter === "NONE" ? !(i.brands || []).length : (i.brands || []).includes(brandFilter));
 const openEdit = new Set();
 function ideaMeta(i) {
   const d = i.duration ? `<span class="tag">⏱ ${i.duration} 分鐘</span>` : `<span class="tag none">⏱ 時長未定</span>`;
   const k = (i.slots || []).find(x => x !== "any");
   const sl = k ? `<span class="tag acc">🕐 ${esc(SLOT_TXT[k] || k)}</span>` : `<span class="tag none">🕐 未定／都可以</span>`;
-  return `<div class="ideameta">${d}${sl}</div>`;
+  const br = (i.brands || []).length ? i.brands.map(k => `<span class="tag brand">${esc(BRAND_TXT[k] || k)}</span>`).join("") : `<span class="tag none">Brand 未標註</span>`;
+  return `<div class="ideameta">${br}</div><div class="ideameta">${d}${sl}</div>`;
 }
 function editSlotForm(i) {
   if (!same(i.by, me)) return "";
-  if (!openEdit.has(i.id)) return `<div style="margin-top:6px"><button class="del" data-act="editslot" data-id="${esc(i.id)}">✎ 調整時長／時段</button></div>`;
+  if (!openEdit.has(i.id)) return `<div style="margin-top:6px"><button class="del" data-act="editslot" data-id="${esc(i.id)}">✎ 調整 brand／時長／時段</button></div>`;
   return `<form class="editslot" data-idea="${esc(i.id)}">
+    <div class="slots">${brandChecks("ebrand", i.brands || [])}</div>
     <div class="row"><span class="meta">時長</span><select name="duration">${durOpts(i.duration || null)}</select></div>
     <div class="slots">${slotChecks("eslot", i.slots || [])}</div>
     <div class="row"><button class="btn sm" type="submit">儲存</button><button class="btn sm ghost" type="button" data-act="editslot" data-id="${esc(i.id)}">取消</button></div>
@@ -576,8 +593,8 @@ function renderAgenda() {
 function downloadIdeasCsv() {
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const ppl = (id, r) => S.people.filter(p => p.ideaId === id && p.role === r).map(p => `${p.name}（by ${p.by}）`).join("；");
-  const rows = [["主題", "內容", "時長(分鐘)", "希望時段", "Speaker 人選", "Moderator 人選", "想參加人數", "提出人", "建立時間"]]
-    .concat([...S.ideas].sort((a, b) => a.ts - b.ts).map(i => [i.title, i.content, i.duration || "", SLOT_TXT[(i.slots || []).find(x => x !== "any")] || "未定／都可以",
+  const rows = [["Brand", "主題", "內容", "時長(分鐘)", "希望時段", "Speaker 人選", "Moderator 人選", "想參加人數", "提出人", "建立時間"]]
+    .concat([...S.ideas].sort((a, b) => a.ts - b.ts).map(i => [(i.brands || []).map(k => BRAND_TXT[k] || k).join("、"), i.title, i.content, i.duration || "", SLOT_TXT[(i.slots || []).find(x => x !== "any")] || "未定／都可以",
       ppl(i.id, "speaker"), ppl(i.id, "moderator"), votesOf("idea:" + i.id, "yes").length, i.by, new Date(i.ts).toLocaleString("zh-TW", { hour12: false })]));
   const blob = new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
@@ -591,8 +608,8 @@ document.addEventListener("submit", safe(async e => {
   const i = S.ideas.find(x => x.id === f.dataset.idea); if (!i) return;
   const { id, ...rest } = i;
   const dur = parseInt(f.elements["duration"].value, 10) || null;
-  await store.put("ideas", id, { ...rest, duration: dur, slots: readSlots(f, "eslot") });
-  openEdit.delete(id); renderAll(); toast("已更新時長／時段");
+  await store.put("ideas", id, { ...rest, duration: dur, slots: readSlots(f, "eslot"), brands: readSlots(f, "ebrand") });
+  openEdit.delete(id); renderAll(); toast("已更新");
 }));
 
 /* ---------- 活動 idea ---------- */
@@ -602,7 +619,8 @@ function peopleRow(idea, role, label) {
   return `<div class="row"><span class="lab">${label}</span>${chips || `<span class="pending">待推薦</span>`}</div>`;
 }
 function renderIdeas() {
-  const list = [...S.ideas].sort((a, b) => votesOf("idea:" + b.id, "yes").length - votesOf("idea:" + a.id, "yes").length || b.ts - a.ts);
+  renderBrandFilter();
+  const list = [...S.ideas].filter(brandMatch).sort((a, b) => votesOf("idea:" + b.id, "yes").length - votesOf("idea:" + a.id, "yes").length || b.ts - a.ts);
   $("#ideaList").innerHTML = list.length ? list.map(i => {
     const t = "idea:" + i.id;
     return `<div class="card" id="idea-${esc(i.id)}">
@@ -628,7 +646,7 @@ function renderIdeas() {
         </form>
       </div>
     </div>`;
-  }).join("") : `<div class="empty">還沒有活動 idea，來當第一個吧！</div>`;
+  }).join("") : `<div class="empty">${S.ideas.length ? "這個 brand 目前還沒有 idea。" : "還沒有活動 idea，來當第一個吧！"}</div>`;
 }
 $("#ideaForm").addEventListener("submit", safe(async e => {
   e.preventDefault(); const f = e.target;
@@ -636,7 +654,8 @@ $("#ideaForm").addEventListener("submit", safe(async e => {
   if (!title || !content) return;
   const now = Date.now();
   const duration = parseInt(f.elements["duration"].value, 10) || null, slots = readSlots(f, "slot");
-  const id = await store.add("ideas", { title, content, by: me, ts: now, duration, slots });
+  const brands = readSlots(f, "brand");
+  const id = await store.add("ideas", { title, content, by: me, ts: now, duration, slots, brands });
   if (sp) await store.add("people", { ideaId: id, role: "speaker", name: sp, by: me, ts: now });
   if (mo) await store.add("people", { ideaId: id, role: "moderator", name: mo, by: me, ts: now });
   const tg = f.elements["tagUsers"].value.trim();
@@ -662,6 +681,7 @@ document.addEventListener("click", safe(async e => {
   if (b.dataset.act === "vote") return toggleVote(b.dataset.t, b.dataset.v);
   if (b.dataset.act === "csv") return downloadCsv();
   if (b.dataset.act === "ideacsv") return downloadIdeasCsv();
+  if (b.dataset.act === "bfilter") { brandFilter = b.value; renderIdeas(); return; }
   if (b.dataset.act === "editslot") { const id = b.dataset.id; openEdit.has(id) ? openEdit.delete(id) : openEdit.add(id); renderAll(); return; }
   if (b.dataset.act === "quicklink") return linkName(b.dataset.alias, b.dataset.to);
   if (b.dataset.act === "unlink") { await store.del("aliases", b.dataset.id); toast("已解除連結"); return; }
