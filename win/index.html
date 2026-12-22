@@ -217,6 +217,8 @@ main.wide{max-width:1320px}
 .bfull.brk{background:#efece5;min-height:34px;color:var(--ink)}
 .bfull.free{border:1.5px dashed #c9c3b5;color:var(--muted)}
 .bfull.edge{border:1px solid var(--line);background:#faf8f3}
+.bspan{grid-column:2/-1}
+.bcard.edge{background:#faf8f3;border:1px solid var(--line)}
 .bleft{font-size:12px;color:var(--muted);border:1px dashed #c9c3b5;border-radius:8px;padding:3px 8px}
 .bcard.moving{opacity:.35}
 .dropin{outline:2.5px solid var(--accent);outline-offset:1px;background:var(--accentbg)}
@@ -879,24 +881,23 @@ const AG_DAYS = [
 const AG_BREAK = 15, AG_EDGE = 15, AG_UNKNOWN = 30; // break、Opening/Closing 預留、時長未定時暫估
 const AG_FREE = 15; // 超過這個長度的空檔才標成「還可以排」
 
-function editDist(a, b) {
-  let p = [...Array(b.length + 1).keys()];
-  for (let i = 1; i <= a.length; i++) {
-    const c = [i];
-    for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    p = c;
-  }
-  return p[b.length];
+function nearWord(a, b) { // 容許打錯一個字母或相鄰字母對調（Opeining、Opneing），但 dosing、choosing 不算 closing
+  if (a === b) return true; if (a[0] !== b[0] || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i + 1)
+    || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
 }
-// 標題是不是 Opening / Closing（容許打錯字；"Opening the door to…" 這種演講題目不算）
+// 標題有沒有標示 Opening / Closing，例如 "Opening (第二天早上)"、"Day 2 Opening"、"會議室 B Closing"
+// "Opening the door to…"、"Closing the gap in…" 這種演講題目不算
 function edgeKind(title) {
-  const t = String(title || "").trim().toLowerCase();
-  if (/^(開場|開幕)/.test(t)) return "open";
-  if (/^(閉幕|閉場|結語)/.test(t)) return "close";
-  const m = t.match(/^([a-z]+)\s*(.*)$/); if (!m) return "";
-  if (m[2] && !/^(remarks?|speech|session|ceremony|address|talk|by|with|and|[^a-z0-9\s])/.test(m[2])) return "";
-  if (m[1].length >= 6 && editDist(m[1], "opening") <= 2) return "open";
-  if (m[1].length >= 6 && editDist(m[1], "closing") <= 2) return "close";
+  const t = String(title || "").toLowerCase().replace(/[(（\[【][^)）\]】]*[)）\]】]?/g, " ").trim();
+  if (t.length <= 12 && /(開場|開幕)/.test(t)) return "open";
+  if (t.length <= 12 && /(閉幕|閉場|結語)/.test(t)) return "close";
+  const w = t.match(/[a-z]+|[0-9]+|[^a-z0-9\s]+/g) || [];
+  for (const [k, x] of [["open", "opening"], ["close", "closing"]]) {
+    if (w[0] && nearWord(w[0], x) && (!w[1] || /^(remarks?|speech|session|ceremony|address|talk|by|with|and|for|day|room|[0-9]+|[^a-z0-9]+)$/.test(w[1]))) return k;
+    if (w.length > 1 && w.length <= 5 && nearWord(w[w.length - 1], x)) return k;
+  }
   return "";
 }
 const agShare = (a, b) => a.some(x => b.includes(x));
@@ -955,7 +956,7 @@ function agPlace(day, bs, open, close) {
       for (const b of new Set([at, Math.max(at, day.brk[0])])) {
         const gap = b - at, fin = b + AG_BREAK + total - pre;
         const off = Math.max(0, day.brk[0] - b, b + AG_BREAK - day.brk[1]);
-        const cost = Math.max(0, fin - lim) * 1000 + off * 10 + (s - day.start) * 3
+        const cost = Math.max(0, fin - lim) * 1000 + off * 10 + (s - day.start) * 6
           + (gap ? (gap < 30 ? gap * 5 : gap * 2) : 0) + inv * 5
           + (n > 1 && (k === 0 || k === n) ? 60 : 0) + (n && k === 0 ? 200 : 0);
         if (!best || cost < best.cost) best = { cost, s, b, mask, fin };
@@ -968,14 +969,17 @@ function agPlace(day, bs, open, close) {
 // ideas: {id,title,duration,slot,brands,people,stars,ts}；saved: 手動版 {days:{d1pm:{start,rows},d2am:{…}}} 或 null
 function agPrep(ideas) {
   const all = [...ideas].sort((a, b) => b.stars - a.stars || a.ts - b.ts)
-    .map((i, rank) => ({ ...i, rank, dur: i.duration || AG_UNKNOWN, guess: !i.duration }));
-  const open = all.find(i => edgeKind(i.title) === "open"), close = all.find(i => edgeKind(i.title) === "close");
-  const oD = open && open.duration || AG_EDGE, cD = close && close.duration || AG_EDGE;
-  const rest = all.filter(i => i !== open && i !== close);
-  return { all, open, close, oD, cD, rest, by: new Map(rest.map(i => [i.id, i])) };
+    .map((i, rank) => { const edge = edgeKind(i.title); return { ...i, rank, edge, dur: i.duration || (edge ? AG_EDGE : AG_UNKNOWN), guess: !i.duration }; });
+  const rest = all.filter(i => !i.edge), edges = all.filter(i => i.edge);
+  return { all, rest, edges, by: new Map(all.map(i => [i.id, i])) };
 }
-function agAuto({ rest, oD, cD }) {
-  const cap = AG_DAYS.map(d => d.end - d.start - AG_BREAK - (d.head ? oD : 0) - (d.tail ? cD : 0));
+// Opening／Closing 放哪一天：照希望時段，沒填的話 Opening 在第一天、Closing 在第二天
+const agEdgeDay = i => AG_DAYS.some(d => d.key === i.slot) ? i.slot : AG_DAYS[i.edge === "open" ? 0 : 1].key;
+const agTwo = l => [l.filter((_, k) => k % 2 === 0), l.filter((_, k) => k % 2)]; // 同一天有兩個就分到 A、B
+const agEdgeLen = (l, by, need) => l.length ? Math.max(...agTwo(l).map(r => r.reduce((a, id) => a + by.get(id).dur, 0))) : need ? AG_EDGE : 0;
+function agAuto({ rest, edges, by }) {
+  const ed = AG_DAYS.map(d => { const f = k => edges.filter(i => i.edge === k && agEdgeDay(i) === d.key).map(i => i.id); return [agEdgeLen(f("open"), by, d.head), agEdgeLen(f("close"), by, d.tail)]; });
+  const cap = AG_DAYS.map((d, k) => d.end - d.start - AG_BREAK - ed[k][0] - ed[k][1]);
   const load = AG_DAYS.map(d => rest.filter(i => i.slot === d.key).reduce((a, i) => a + i.dur, 0));
   const flex = rest.filter(i => !AG_DAYS.some(d => d.key === i.slot)), pick = new Map();
   const score = l => l.reduce((a, x, k) => a + Math.max(0, x - cap[k]) * 100, 0) + Math.abs(cap[0] - l[0] - cap[1] + l[1]);
@@ -993,14 +997,15 @@ function agAuto({ rest, oD, cD }) {
   const days = {};
   AG_DAYS.forEach((d, k) => {
     const { bs } = agBlocks(rest.filter(i => i.slot === d.key || pick.get(i.id) === k), cap[k]);
-    days[d.key] = agPlace(d, bs, d.head ? oD : 0, d.tail ? cD : 0);
+    days[d.key] = agPlace(d, bs, ...ed[k]);
   });
   return { days };
 }
 // 整理一份排法：拿掉已刪除／重複的 session、空的列，每天保持一個 break
-function agTidy(layout, by) {
-  const seen = new Set(), days = {};
-  const ok = l => (l || []).filter(id => by.has(id) && !seen.has(id) && seen.add(id));
+function agTidy(layout, { by, edges }) {
+  const seen = new Set(), days = {}, off = (layout.off || []).filter(id => by.has(id) && by.get(id).edge);
+  const ok = (l, kind = "") => (l || []).filter(id => by.has(id) && by.get(id).edge === kind && !seen.has(id) && seen.add(id));
+  off.forEach(id => seen.add(id)); // off：手動拖回待排的 Opening／Closing
   for (const d of AG_DAYS) {
     const src = layout.days && layout.days[d.key] || {}, rows = []; let brk = false;
     for (const r of src.rows || []) {
@@ -1010,16 +1015,18 @@ function agTidy(layout, by) {
       else { a.forEach(x => rows.push({ t: "s", a: [x], b: [] })); b.forEach(x => rows.push({ t: "s", a: [], b: [x] })); }
     }
     if (!brk) rows.push({ t: "brk" });
-    days[d.key] = { start: Math.min(d.latest, Math.max(d.start, src.start || d.start)), rows };
+    days[d.key] = { start: Math.min(d.latest, Math.max(d.start, src.start || d.start)), rows, open: ok(src.open, "open"), close: ok(src.close, "close") };
   }
-  return { days };
+  edges.forEach(i => { if (!seen.has(i.id)) days[agEdgeDay(i)][i.edge].push(i.id); }); // 新的 Opening／Closing 直接歸位
+  return { days, off };
 }
 // 依排法算出每一列的時間
-function agTimeline(d, dl, { by, oD, cD }) {
+function agTimeline(d, dl, { by }) {
   const len = l => l.reduce((a, id) => a + by.get(id).dur, 0), rl = r => r.t === "brk" ? AG_BREAK : Math.max(len(r.a), len(r.b));
-  const lim = d.end - (d.tail ? cD : 0), rows = [], notes = []; let t = dl.start, used = 0;
+  const oD = agEdgeLen(dl.open, by, d.head), cD = agEdgeLen(dl.close, by, d.tail), lim = d.end - cD, rows = [], notes = [];
+  const inRoom = l => { let o = 0; return l.map(id => { const i = { ...by.get(id), off: o }; o += i.dur; return i; }); }; let t = dl.start, used = 0;
   const put = (type, dur, x) => { rows.push({ type, from: t, to: t + dur, late: t + dur > (type === "close" ? d.end : lim), ...x }); t += dur; };
-  if (d.head) put("open", oD, { idx: 0 });
+  if (oD) put("open", oD, { idx: 0, rooms: agTwo(dl.open).map(inRoom) });
   dl.rows.forEach((r, idx) => {
     if (r.t === "brk") { // break 不早於指定區間，但後面時間不夠時就提早
       const hold = Math.min(d.brk[0], lim - dl.rows.slice(idx).reduce((a, x) => a + rl(x), 0));
@@ -1027,36 +1034,41 @@ function agTimeline(d, dl, { by, oD, cD }) {
       if (t + AG_BREAK > d.brk[1] || t < d.brk[0]) notes.push({ k: "brk", from: t });
       return put("break", AG_BREAK, { idx });
     }
-    const rooms = [r.a, r.b].map(l => { let o = 0; return l.map(id => { const i = { ...by.get(id), off: o }; o += i.dur; return i; }); });
+    const rooms = [r.a, r.b].map(inRoom);
     for (const x of rooms[0]) for (const y of rooms[1]) if (x.off < y.off + y.dur && y.off < x.off + x.dur)
       if (agShare(x.people, y.people)) notes.push({ k: "people", a: x, b: y }); else if (agShare(x.brands, y.brands)) notes.push({ k: "brand", a: x, b: y });
     used += rl(r); put("block", rl(r), { idx, rooms });
   });
   if (lim - t >= AG_FREE) put("free", lim - t, { idx: dl.rows.length });
-  if (d.tail) put("close", cD, { idx: dl.rows.length });
+  if (cD) put("close", cD, { idx: dl.rows.length, rooms: agTwo(dl.close).map(inRoom) });
   return { day: d, start: dl.start, rows, notes, used, over: Math.max(0, t - d.end), free: rows.reduce((a, r) => a + (r.type === "free" && r.to - r.from >= AG_FREE ? r.to - r.from : 0), 0) };
 }
 function agResolve(ideas, saved) {
-  const ctx = agPrep(ideas), layout = agTidy(saved || agAuto(ctx), ctx.by), placed = new Set();
-  Object.values(layout.days).forEach(d => d.rows.forEach(r => r.t === "s" && [...r.a, ...r.b].forEach(id => placed.add(id))));
+  const ctx = agPrep(ideas), layout = agTidy(saved || agAuto(ctx), ctx), placed = new Set();
+  Object.values(layout.days).forEach(d => { [...d.open, ...d.close].forEach(id => placed.add(id)); d.rows.forEach(r => r.t === "s" && [...r.a, ...r.b].forEach(id => placed.add(id))); });
   return { ...ctx, layout, manual: !!saved, days: AG_DAYS.map(d => agTimeline(d, layout.days[d.key], ctx)),
-    pool: ctx.rest.filter(i => !placed.has(i.id)), guess: ctx.all.filter(i => i.guess).length };
+    pool: ctx.all.filter(i => !placed.has(i.id)), guess: ctx.all.filter(i => i.guess).length };
 }
 /* 拖拉：to = {pool:true} | {day, idx, room, cell:false} 插成新的一列 | {day, idx, room, cell:true, before} 放進那一列的會議室 */
-function agMove(layout, id, to, by) {
-  const L = JSON.parse(JSON.stringify(layout)), D = to.day && L.days[to.day], ref = D && D.rows[to.idx];
+function agMove(layout, id, to, ctx) {
+  const L = JSON.parse(JSON.stringify(layout)), D = to.day && L.days[to.day], ref = D && D.rows[to.idx], me = ctx.by.get(id);
+  if (me && me.edge) { // Opening／Closing 不管拖到哪裡，都固定在那一天的最前面／最後面
+    L.off = (L.off || []).filter(x => x !== id); Object.values(L.days).forEach(d => { d[me.edge] = d[me.edge].filter(x => x !== id); });
+    if (!D) L.off.push(id); else D[me.edge].splice(to.room === "a" ? 0 : 1, 0, id);
+    return agTidy(L, ctx);
+  }
   if (id.startsWith("brk:")) { // break 只能在同一天裡移動
     if (!D || id !== "brk:" + to.day) return layout;
-    const me = D.rows.find(r => r.t === "brk"); if (ref === me) return layout;
-    D.rows = D.rows.filter(r => r !== me); D.rows.splice(ref ? D.rows.indexOf(ref) : D.rows.length, 0, me);
-    return agTidy(L, by);
+    const bk = D.rows.find(r => r.t === "brk"); if (ref === bk) return layout;
+    D.rows = D.rows.filter(r => r !== bk); D.rows.splice(ref ? D.rows.indexOf(ref) : D.rows.length, 0, bk);
+    return agTidy(L, ctx);
   }
   const other = to.room === "a" ? "b" : "a";
   if (to.cell && ref[to.room].length === 1 && ref[other].length === 1 && ref[other][0] === id) { [ref.a, ref.b] = [ref.b, ref.a]; return L; } // 同一列換會議室＝互換
   Object.values(L.days).forEach(d => d.rows.forEach(r => { if (r.t === "s") { r.a = r.a.filter(x => x !== id); r.b = r.b.filter(x => x !== id); } }));
   if (to.cell) { const l = ref[to.room], k = to.before ? l.indexOf(to.before) : -1; l.splice(k < 0 ? l.length : k, 0, id); }
   else if (D) D.rows.splice(ref ? D.rows.indexOf(ref) : D.rows.length, 0, { t: "s", a: [], b: [], [to.room]: [id] });
-  return agTidy(L, by);
+  return agTidy(L, ctx);
 }
 
 /* ---------- Agenda：讀取、顯示、儲存 ----------
@@ -1092,8 +1104,9 @@ function agNotes(R) {
   if (R.guess) n.push(`有 ${R.guess} 個 idea 還沒填時長，Opening／Closing 先以 ${AG_EDGE} 分鐘、其他先以 ${AG_UNKNOWN} 分鐘計算`);
   return n.length ? `<ul class="agn">${n.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
 }
-const agEdge = (type, x, R) => { const i = type === "open" ? R.open : R.close, l = type === "open" ? "Opening" : "Closing", n = x.to - x.from;
-  return i ? `${agOpen(i, l)}<div class="agi">${n} 分鐘</div>${agPpl(i)}` : `<b>${l}</b><div class="agi">還沒有人提，先預留 ${n} 分鐘</div>`; };
+const AG_EL = { open: "Opening", close: "Closing" };
+const agNone = x => `<b>${AG_EL[x.type]}</b><div class="agi">還沒有人提，先預留 ${x.to - x.from} 分鐘</div>`;
+const agPlain = x => x.rooms[0].length === 1 && !x.rooms[1].length; // 當天只有一個 Opening／Closing：兩間會議室一起
 const agFree = n => n >= AG_FREE ? `還可以排 ${n} 分鐘` : `緩衝 ${n} 分鐘`;
 const agHead = d => d.over ? `<small class="bad">超出 ${d.over} 分鐘</small>` : `<small>${d.free ? `還可以排 ${d.free} 分鐘` : "已排滿"}</small>`;
 const agMode = () => { const v = agSaved(); return v ? `手動版，${esc(canon(v.by || v.user))} ${ago(v.ts)}調整` : "自動版，有人更新 idea 就會重排"; };
@@ -1101,10 +1114,10 @@ const agMode = () => { const v = agSaved(); return v ? `手動版，${esc(canon(
 // 總覽卡片：唯讀
 function renderDraftAgenda() {
   const R = agNow();
-  const sess = (i, from) => `<div>${agOpen(i)}<div class="agi">${agTags(i)} ${from == null ? "" : hm(from) + "–" + hm(from + i.dur) + "，"}${agLen(i)}${i.stars ? "，⭐ " + i.stars : ""}</div>${agPpl(i)}</div>`;
+  const sess = (i, from) => `<div>${agOpen(i, AG_EL[i.edge])}<div class="agi">${agTags(i)} ${from == null ? "" : hm(from) + "–" + hm(from + i.dur) + "，"}${agLen(i)}${i.stars ? "，⭐ " + i.stars : ""}</div>${agPpl(i)}</div>`;
   const row = x => {
     const cls = { break: " brk", free: " free" }[x.type] || "", n = x.to - x.from;
-    const bd = x.type === "break" ? `Break ${n} 分鐘` : x.type === "free" ? agFree(n) : x.type !== "block" ? agEdge(x.type, x, R)
+    const bd = x.type === "break" ? `Break ${n} 分鐘` : x.type === "free" ? agFree(n) : !x.rooms[0].length && !x.rooms[1].length ? agNone(x)
       : x.rooms[0].length && x.rooms[1].length ? `<div class="rooms">${x.rooms.map((r, k) => `<div class="room"><div class="rl">會議室 ${"AB"[k]}</div>${r.map(i => sess(i, x.from + i.off)).join("")}</div>`).join("")}</div>`
       : sess([...x.rooms[0], ...x.rooms[1]][0]);
     return `<div class="agr${cls}"><div class="tm">${hm(x.from)}–${hm(x.to)}</div><div class="bd">${bd}</div></div>`;
@@ -1121,23 +1134,24 @@ function renderBoard() {
   const grip = (id, label) => can ? `<button class="grip" data-grip="${esc(id)}" aria-label="移動 ${esc(label)}，可用方向鍵" title="拖拉移動">⠿</button>` : "";
   const card = (i, from, day) => {
     const off = day && i.slot !== "any" && i.slot !== day ? `<div class="agi want">希望時段是${SLOT_TXT[i.slot] || ""}</div>` : !day && i.slot !== "any" ? `<div class="agi">希望${SLOT_TXT[i.slot] || ""}</div>` : "";
-    return `<div class="bcard" data-sid="${esc(i.id)}" style="min-height:${Math.round(i.dur * 1.5)}px">${grip(i.id, i.title)}
-      <div class="btime">${from == null ? "" : hm(from) + "–" + hm(from + i.dur) + "，"}${agLen(i)}</div>${agOpen(i)}<div class="agi">${agTags(i)}${i.stars ? " ⭐ " + i.stars : ""}</div>${agPpl(i)}${off}</div>`;
+    return `<div class="bcard${i.edge ? " edge" : ""}" data-sid="${esc(i.id)}" style="min-height:${Math.round(i.dur * 1.5)}px">${grip(i.id, i.title)}
+      <div class="btime">${from == null ? "" : hm(from) + "–" + hm(from + i.dur) + "，"}${agLen(i)}</div>${agOpen(i, i.edge && AG_EL[i.edge] + (day ? "" : "：" + esc(i.title)))}<div class="agi">${agTags(i)}${i.stars ? " ⭐ " + i.stars : ""}</div>${agPpl(i)}${off}</div>`;
   };
   const row = (x, day) => {
     const n = x.to - x.from, tm = `<div class="btm">${hm(x.from)}</div>`, at = `data-idx="${x.idx}" data-kind="${x.type}"`, cl = "brow" + (x.late ? " late" : "");
-    if (x.type === "block") {
+    if (x.type === "block" || (x.rooms && x.rooms[0].length)) {
+      if (x.type !== "block" && agPlain(x)) return `<div class="${cl}" ${at}>${tm}<div class="bspan">${card(x.rooms[0][0], x.from, day)}</div></div>`;
       const cell = (l, k) => { const used = l.reduce((a, i) => a + i.dur, 0), left = n - used;
         return `<div class="bcell${l.length ? "" : " none"}" data-room="${"ab"[k]}">${l.map(i => card(i, x.from + i.off, day)).join("")}${l.length && left >= AG_FREE ? `<div class="bleft">這間還空 ${left} 分鐘</div>` : ""}</div>`; };
       return `<div class="${cl}" ${at}>${tm}${cell(x.rooms[0], 0)}${cell(x.rooms[1], 1)}</div>`;
     }
     if (x.type === "break") return `<div class="${cl}" ${at}>${tm}<div class="bfull brk bcard" data-sid="brk:${day}">${grip("brk:" + day, "Break")}Break ${n} 分鐘</div></div>`;
     if (x.type === "free") return `<div class="${cl}" ${at}>${tm}<div class="bfull free" style="min-height:${Math.min(110, Math.max(30, n))}px">${agFree(n)}</div></div>`;
-    return `<div class="${cl}" ${at}>${tm}<div class="bfull edge">${agEdge(x.type, x, R)}</div></div>`;
+    return `<div class="${cl}" ${at}>${tm}<div class="bfull edge">${agNone(x)}</div></div>`;
   };
   const starts = d => { const o = [...new Set([d.day.start, d.day.start + 15, d.day.latest, d.start])].sort((a, b) => a - b);
     return can ? `<label class="agi">開始 <select data-agstart="${d.day.key}">${o.map(m => `<option value="${m}"${m === d.start ? " selected" : ""}>${hm(m)}</option>`).join("")}</select></label>` : ""; };
-  $("#boardLead").textContent = can ? "按住 session 拖拉：上下移動會改順序，拖到另一間會議室就會同時進行。時間會自動重算，改完馬上存檔，大家看到的也會更新。"
+  $("#boardLead").textContent = can ? "按住 session 拖拉：上下移動會改順序，拖到另一間會議室就會同時進行。Opening 固定在當天最前面，Closing 固定在最後面。時間會自動重算，改完馬上存檔，大家看到的也會更新。"
     : "這是目前的 agenda 草稿，會隨大家的 idea 更新。點 session 名稱可以看內容。";
   $("#boardBar").innerHTML = `<span class="tag${sv ? " acc" : ""}">${agMode()}</span>`
     + (can ? `<button class="btn sm ghost" type="button" data-act="agundo"${agUndo.length ? "" : " disabled"}>復原上一步</button>${sv ? `<button class="btn sm ghost" type="button" data-act="agauto">重新自動排</button>` : ""}` : "");
@@ -1154,7 +1168,7 @@ const agSave = safe(async layout => {
   await agStore({ target: "agenda:layout", user: me, by: me, v: "yes", ts: Date.now(), layout });
 });
 function agApply(id, to) {
-  const R = agNow(), next = agMove(R.layout, id, to, R.by);
+  const R = agNow(), next = agMove(R.layout, id, to, R);
   if (JSON.stringify(next) !== JSON.stringify(R.layout)) return agSave(next);
 }
 
@@ -1163,6 +1177,12 @@ const agHit = (x, y, id) => { // 游標在哪裡 → 會放到哪裡
   const inR = (r, m = 0) => x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m, brk = id.startsWith("brk:");
   const pool = $("#board .bpool"); if (pool && inR(pool.getBoundingClientRect())) return brk ? null : { pool: true, el: pool };
   const day = [...document.querySelectorAll("#board .bday")].find(d => inR(d.getBoundingClientRect(), 8)); if (!day || (brk && id !== "brk:" + day.dataset.day)) return null;
+  const me = agNow().by.get(id);
+  if (me && me.edge) { // 只能放到那一天的頭或尾
+    const l = [...day.querySelectorAll(".brow[data-idx]")], el = me.edge === "open" ? l[0] : l[l.length - 1], r = el.getBoundingClientRect(), hit = el.dataset.kind === me.edge;
+    const to = { day: day.dataset.day, edge: true, room: x < day.querySelectorAll(".bcols > div")[2].getBoundingClientRect().left - 3 ? "a" : "b" };
+    return hit ? { ...to, el } : { ...to, line: me.edge === "open" ? r.top - 3 : r.bottom + 3 };
+  }
   const rows = [...day.querySelectorAll(".brow[data-idx]")], cols = day.querySelectorAll(".bcols > div"), room = x < cols[2].getBoundingClientRect().left - 3 ? "a" : "b";
   const line = (yy, idx) => ({ day: day.dataset.day, idx, room, cell: false, line: yy });
   for (const el of rows) {
@@ -1183,14 +1203,14 @@ const agHit = (x, y, id) => { // 游標在哪裡 → 會放到哪裡
 };
 const agWhere = (id, R) => { for (const d of R.days) for (const x of d.rows) {
   if (x.type === "break" && id === "brk:" + d.day.key) return hm(x.from);
-  if (x.rooms) for (const k of [0, 1]) for (const i of x.rooms[k]) if (i.id === id) return `${d.day.name} ${hm(x.from + i.off)}–${hm(x.from + i.off + i.dur)}，會議室 ${"AB"[k]}`;
+  if (x.rooms) for (const k of [0, 1]) for (const i of x.rooms[k]) if (i.id === id) return `${d.day.name} ${hm(x.from + i.off)}–${hm(x.from + i.off + i.dur)}，${x.type !== "block" && agPlain(x) ? AG_EL[i.edge] : "會議室 " + "AB"[k]}`;
 } return "待排"; };
 function agMark(to) {
   document.querySelectorAll("#board .dropin").forEach(e => e.classList.remove("dropin"));
   const ln = $("#dropLine"); ln.hidden = !(to && to.line != null);
   if (!to) return;
   if (to.el) to.el.classList.add("dropin");
-  if (to.line != null) { const c = $(`#board .bday[data-day=${to.day}] .bcols`).children, full = agDrag.id.startsWith("brk:"), a = c[full || to.room === "a" ? 1 : 2].getBoundingClientRect(), b = c[full || to.room === "b" ? 2 : 1].getBoundingClientRect();
+  if (to.line != null) { const c = $(`#board .bday[data-day=${to.day}] .bcols`).children, full = to.edge || agDrag.id.startsWith("brk:"), a = c[full || to.room === "a" ? 1 : 2].getBoundingClientRect(), b = c[full || to.room === "b" ? 2 : 1].getBoundingClientRect();
     ln.style.cssText = `left:${a.left}px;width:${b.right - a.left}px;top:${to.line - 2}px`; }
 }
 function agStep() {
@@ -1200,7 +1220,7 @@ function agStep() {
   g.to = agHit(g.x, g.y, g.id); agMark(g.to);
   const k = g.to ? JSON.stringify([g.to.day, g.to.idx, g.to.room, g.to.cell, g.to.before, g.to.pool]) : "";
   if (k !== g.k) { g.k = k; const R = agNow();
-    g.ghost.querySelector(".gtip").textContent = g.to ? agWhere(g.id, agResolve(agIdeas(), agMove(R.layout, g.id, g.to, R.by))) : "放開就取消"; }
+    g.ghost.querySelector(".gtip").textContent = g.to ? agWhere(g.id, agResolve(agIdeas(), agMove(R.layout, g.id, g.to, R))) : "放開就取消"; }
   g.raf = requestAnimationFrame(agStep);
 }
 function agEnd(drop) {
@@ -1234,6 +1254,11 @@ addEventListener("keydown", e => {
   const b = e.target.closest && e.target.closest("[data-grip]"), dir = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: "a", ArrowRight: "b" }[e.key]; if (!b || !dir || !agCan()) return;
   e.preventDefault(); const id = b.dataset.grip, R = agNow();
   const refocus = () => { const el = [...document.querySelectorAll("[data-grip]")].find(x => x.dataset.grip === id); if (el) el.focus(); };
+  const ed = R.by.get(id);
+  if (ed && ed.edge) { // 上下換天，左右換會議室
+    const at = AG_DAYS.findIndex(d => R.layout.days[d.key][ed.edge].includes(id)), k = typeof dir === "string" ? at : at < 0 ? 0 : at + dir; if (k < 0 || k >= AG_DAYS.length) return;
+    Promise.resolve(agApply(id, { day: AG_DAYS[k].key, room: typeof dir === "string" ? dir : "b" })).then(() => setTimeout(refocus, 60)); return;
+  }
   for (const [day, d] of Object.entries(R.layout.days)) { const idx = d.rows.findIndex(r => r.t === "brk" ? id === "brk:" + day : r.a.includes(id) || r.b.includes(id)); if (idx < 0) continue;
     const r = d.rows[idx], room = r.t === "s" && r.b.includes(id) ? "b" : "a", pair = r.t === "s" && r.a.length + r.b.length > 1; let to;
     if (typeof dir === "string") { if (r.t === "brk" || dir === room) return; to = { day, idx, room: dir, cell: true }; }
