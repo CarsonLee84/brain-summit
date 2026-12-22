@@ -184,6 +184,47 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
 .agi{font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
 .agi .tag{padding:1px 7px}
 .agn{margin:12px 0 0;padding:8px 10px 8px 24px;background:var(--accentbg);border-radius:8px;font-size:12px;color:#8a3b0a}
+main.wide{max-width:1320px}
+.agd h4 small.bad,.bh small.bad{color:var(--no)}
+.bpool{border:1.5px dashed #c9c3b5;border-radius:var(--r);padding:10px 12px;margin-bottom:14px;background:var(--card)}
+.bpoolin{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:6px}
+.bpool .bcard{min-height:0!important}
+.bdays{display:grid;gap:14px}
+@media(min-width:1000px){.bdays{grid-template-columns:1fr 1fr;align-items:start}}
+.bday{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 14px;min-width:0}
+.bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;color:var(--teal)}
+.bh small{color:var(--muted);font-weight:600;font-size:12px}
+.bh label{margin-left:auto;display:flex;align-items:center;gap:6px}
+.bh select{width:auto;padding:4px 8px;font-size:13px}
+.brow{display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:6px}
+.bcols{font-size:12px;font-weight:700;color:var(--muted)}
+.btm{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px}
+.brow.late .btm,.brow.late .btime{color:var(--no);font-weight:700}
+.bcell{display:flex;flex-direction:column;gap:6px;border-radius:10px;min-width:0}
+.bcell.none{border:1px dashed transparent}
+.can .bcell.none{border-color:var(--line)}
+.bcell .bcard{flex:1 0 auto}
+.bcard{position:relative;background:var(--tealbg);border-radius:10px;padding:7px 9px;font-size:13px;min-width:0}
+.brow.late .bcard{background:var(--nobg)}
+.can .bcard{padding-right:30px;cursor:grab;user-select:none;-webkit-user-select:none}
+.bcard .ags{font-size:13px}
+.bcard .agi{overflow-wrap:anywhere}
+.bcard .agi.want{color:#a6460b;font-weight:600}
+.btime{font-size:12px;color:var(--teal2);font-variant-numeric:tabular-nums}
+.grip{position:absolute;top:2px;right:2px;width:30px;height:30px;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;font-size:15px;border-radius:8px}
+.grip:focus-visible{outline:2px solid var(--accent)}
+.bfull{grid-column:2/-1;border-radius:10px;padding:7px 9px;font-size:13px}
+.bfull.brk{background:#efece5;min-height:34px;color:var(--ink)}
+.bfull.free{border:1.5px dashed #c9c3b5;color:var(--muted)}
+.bfull.edge{border:1px solid var(--line);background:#faf8f3}
+.bleft{font-size:12px;color:var(--muted);border:1px dashed #c9c3b5;border-radius:8px;padding:3px 8px}
+.bcard.moving{opacity:.35}
+.dropin{outline:2.5px solid var(--accent);outline-offset:1px;background:var(--accentbg)}
+#dropLine{position:fixed;height:4px;border-radius:4px;background:var(--accent);z-index:8;pointer-events:none}
+.bghost{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:#fff;border:2px solid var(--accent);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 12px 30px -10px rgba(0,0,0,.35)}
+.bghost b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gtip{color:#a6460b;font-weight:700;font-size:12px;margin-top:3px}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
 #toast.show{opacity:1}
 </style>
@@ -221,6 +262,7 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
       <button role="tab" data-tab="hotels">飯店<span class="n" id="nHotels">0</span></button>
       <button role="tab" data-tab="dates">日期<span class="n" id="nDates">0</span></button>
       <button role="tab" data-tab="ideas">活動 idea<span class="n" id="nIdeas">0</span><span class="n alert" id="nTodo" hidden></span></button>
+      <button role="tab" data-tab="agenda">Agenda<span class="n alert" id="nPool" hidden></span></button>
     </nav>
   </header>
 
@@ -236,9 +278,17 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
       <div class="grid two">
         <div class="card"><h3>飯店人氣</h3><div id="ovHotels"></div></div>
         <div class="card"><h3>日期：可以 vs 有衝突</h3><div id="ovDates"></div></div>
-        <div class="card"><h3>Draft agenda</h3><div class="meta" style="margin-top:2px">依大家填的時長、希望時段和 ⭐ 自動排，有人更新就會重排</div><div id="ovAgenda"></div></div>
+        <div class="card"><div class="spread" style="align-items:center"><h3>Draft agenda</h3><button class="btn sm ghost" type="button" data-act="gotab" data-tab="agenda">打開 Agenda 頁</button></div><div class="meta" style="margin-top:2px" id="ovAgendaMode"></div><div id="ovAgenda"></div></div>
         <div class="card"><h3>最新動態</h3><ul class="feed" id="ovFeed"></ul></div>
       </div>
+    </section>
+
+    <!-- AGENDA -->
+    <section id="tab-agenda" hidden>
+      <h2>Agenda</h2>
+      <p class="lead" id="boardLead"></p>
+      <div class="row" id="boardBar" style="margin-bottom:12px"></div>
+      <div id="board"></div>
     </section>
 
     <!-- HOTELS -->
@@ -323,6 +373,7 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
 
 <datalist id="userList"></datalist>
 <datalist id="allNameList"></datalist>
+<div id="dropLine" hidden></div>
 <div id="toast"></div>
 
 <script type="module">
@@ -451,6 +502,8 @@ $("#switchBtn").addEventListener("click", () => { lsSet("bs27_me", null); me = n
 function showTab(t) {
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "tab-" + t);
+  $("main").classList.toggle("wide", t === "agenda");
+  const bar = $("nav.tabs"), cur = bar.querySelector('[aria-selected="true"]'); if (cur) bar.scrollLeft = cur.offsetLeft - 20; // 手機上分頁列較長
   if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t);
 }
 document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => { showTab(b.dataset.tab); scrollTo(0, 0); }));
@@ -714,6 +767,12 @@ document.addEventListener("submit", safe(async e => {
 document.addEventListener("click", safe(async e => {
   const b = e.target.closest("[data-act]"); if (!b || !me) return;
   if (b.dataset.act === "vote") return toggleVote(b.dataset.t, b.dataset.v);
+  if (b.dataset.act === "gotab") { showTab(b.dataset.tab); scrollTo(0, 0); return; }
+  if (b.dataset.act === "agundo") { if (!agUndo.length) return; const v = agUndo.pop(); await agStore(v && { ...v, ts: Date.now() }); renderBoard(); toast("已復原"); return; }
+  if (b.dataset.act === "agauto") {
+    if (!confirm("要重新自動排嗎？目前手動調整的結果會被取代（可以按「復原上一步」救回來）。")) return;
+    agUndo.push(agSnap()); await agStore(null); renderBoard(); toast("已重新自動排"); return;
+  }
   if (b.dataset.act === "csv") return downloadCsv();
   if (b.dataset.act === "ideacsv") return downloadIdeasCsv();
   if (b.dataset.act === "bfilter") { brandFilter = b.value; renderIdeas(); return; }
@@ -756,7 +815,7 @@ function allNames() {
   S.users.forEach(u => add(u.name, "login", u.lastSeen));
   S.tags.forEach(t => { add(t.user, "tagged", t.ts); add(t.by, "post", t.ts); });
   [...S.hotels, ...S.dates, ...S.ideas, ...S.people].forEach(x => add(x.by, "post", x.ts));
-  S.votes.forEach(v => add(v.user, "vote", v.ts));
+  S.votes.filter(v => v.id !== AG_DOC).forEach(v => add(v.user, "vote", v.ts));
   return [...m.values()];
 }
 function suggestFor(o, list) {
@@ -861,23 +920,28 @@ function agPack(items) {
   return { dur, items, rank: Math.min(...items.map(x => x.rank)), clash,
     rooms: rooms.map(r => r.items.map(x => ({ ...x }))) };
 }
-// 排得下就全部依序；排不下才把某兩個時段併成同時進行，直到塞得進去
+// 排得下就全部依序；排不下才把某兩個時段併成 A/B 會議室同時進行；兩間都塞不下的退回「待排」
 function agBlocks(items, cap) {
-  let bs = items.map(i => agPack([i]));
-  const sum = () => bs.reduce((a, b) => a + b.dur, 0);
-  while (bs.length > 1 && sum() > cap) {
-    let best = null; const over = sum() - cap;
-    for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
-      const m = agPack([...bs[i].items, ...bs[j].items]), save = bs[i].dur + bs[j].dur - m.dur;
-      const cost = m.clash.reduce((a, c) => a + (c.k === "people" ? 5000 : 1000), 0)
-        + Math.max(0, over - save) * 4                       // 併一次就夠最好
-        + (m.rooms.length - 1) * 20 + Math.abs(bs[i].dur - bs[j].dur)
-        - Math.min(bs[i].rank, bs[j].rank) * .1;             // 星星多的盡量不併
-      if (!best || cost < best.cost) best = { cost, i, j, m };
+  items = [...items].sort((a, b) => a.rank - b.rank); const drop = [];
+  for (;;) {
+    let bs = items.map(i => agPack([i]));
+    const sum = () => bs.reduce((a, b) => a + b.dur, 0);
+    while (sum() > cap) {
+      let best = null; const over = sum() - cap;
+      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+        const m = agPack([...bs[i].items, ...bs[j].items]), save = bs[i].dur + bs[j].dur - m.dur;
+        if (m.rooms.length > 2 || save <= 0) continue;
+        const cost = m.clash.reduce((a, c) => a + (c.k === "people" ? 5000 : 1000), 0)
+          + Math.max(0, over - save) * 4 + Math.abs(bs[i].dur - bs[j].dur)
+          - Math.min(bs[i].rank, bs[j].rank) * .1;             // 星星多的盡量不併
+        if (!best || cost < best.cost) best = { cost, i, j, m };
+      }
+      if (!best) break;
+      bs = bs.filter((_, k) => k !== best.i && k !== best.j).concat(best.m);
     }
-    bs = bs.filter((_, k) => k !== best.i && k !== best.j).concat(best.m);
+    if (sum() <= cap || !items.length) return { bs: bs.sort((a, b) => a.rank - b.rank), drop };
+    drop.push(items.pop());
   }
-  return bs.sort((a, b) => a.rank - b.rank);
 }
 // 決定開始時間、哪些 session 在 break 前、break 幾點
 function agPlace(day, bs, open, close) {
@@ -898,23 +962,19 @@ function agPlace(day, bs, open, close) {
       }
     }
   }
-  const rows = []; let t = best.s;
-  const put = (type, dur, x = {}) => { rows.push({ type, from: t, to: t + dur, ...x }); t += dur; };
-  const gapTo = to => { if (to > t) put("free", to - t); };
-  if (open) put("open", open);
-  bs.forEach((b, i) => { if (best.mask >> i & 1) put("block", b.dur, { b }); });
-  gapTo(best.b); put("break", AG_BREAK);
-  bs.forEach((b, i) => { if (!(best.mask >> i & 1)) put("block", b.dur, { b }); });
-  if (lim - t >= AG_FREE) gapTo(lim);
-  if (close) put("close", close);
-  return { rows, over: Math.max(0, t - day.end), free: rows.filter(r => r.type === "free" && r.to - r.from >= AG_FREE).reduce((a, r) => a + r.to - r.from, 0) };
+  const row = b => ({ t: "s", a: b.rooms[0].map(x => x.id), b: (b.rooms[1] || []).map(x => x.id) });
+  return { start: best.s, rows: [...bs.filter((_, i) => best.mask >> i & 1).map(row), { t: "brk" }, ...bs.filter((_, i) => !(best.mask >> i & 1)).map(row)] };
 }
-function buildAgenda(ideas) { // ideas: {id,title,duration,slot,brands,people,stars,ts}
+// ideas: {id,title,duration,slot,brands,people,stars,ts}；saved: 手動版 {days:{d1pm:{start,rows},d2am:{…}}} 或 null
+function agPrep(ideas) {
   const all = [...ideas].sort((a, b) => b.stars - a.stars || a.ts - b.ts)
     .map((i, rank) => ({ ...i, rank, dur: i.duration || AG_UNKNOWN, guess: !i.duration }));
   const open = all.find(i => edgeKind(i.title) === "open"), close = all.find(i => edgeKind(i.title) === "close");
   const oD = open && open.duration || AG_EDGE, cD = close && close.duration || AG_EDGE;
   const rest = all.filter(i => i !== open && i !== close);
+  return { all, open, close, oD, cD, rest, by: new Map(rest.map(i => [i.id, i])) };
+}
+function agAuto({ rest, oD, cD }) {
   const cap = AG_DAYS.map(d => d.end - d.start - AG_BREAK - (d.head ? oD : 0) - (d.tail ? cD : 0));
   const load = AG_DAYS.map(d => rest.filter(i => i.slot === d.key).reduce((a, i) => a + i.dur, 0));
   const flex = rest.filter(i => !AG_DAYS.some(d => d.key === i.slot)), pick = new Map();
@@ -930,49 +990,261 @@ function buildAgenda(ideas) { // ideas: {id,title,duration,slot,brands,people,st
     const c = [0, 1].map(k => score(load.map((x, j) => x + (j === k ? i.dur : 0)))), k = c[1] < c[0] ? 1 : 0;
     load[k] += i.dur; pick.set(i.id, k);
   }
-  const days = AG_DAYS.map((d, k) => {
-    const items = rest.filter(i => i.slot === d.key || pick.get(i.id) === k);
-    return { day: d, ...agPlace(d, agBlocks(items, cap[k]), d.head ? oD : 0, d.tail ? cD : 0) };
+  const days = {};
+  AG_DAYS.forEach((d, k) => {
+    const { bs } = agBlocks(rest.filter(i => i.slot === d.key || pick.get(i.id) === k), cap[k]);
+    days[d.key] = agPlace(d, bs, d.head ? oD : 0, d.tail ? cD : 0);
   });
-  return { days, open, close, guess: all.filter(i => i.guess).length };
+  return { days };
+}
+// 整理一份排法：拿掉已刪除／重複的 session、空的列，每天保持一個 break
+function agTidy(layout, by) {
+  const seen = new Set(), days = {};
+  const ok = l => (l || []).filter(id => by.has(id) && !seen.has(id) && seen.add(id));
+  for (const d of AG_DAYS) {
+    const src = layout.days && layout.days[d.key] || {}, rows = []; let brk = false;
+    for (const r of src.rows || []) {
+      if (r.t === "brk") { if (!brk) { brk = true; rows.push({ t: "brk" }); } continue; }
+      const a = ok(r.a), b = ok(r.b);
+      if (a.length && b.length) rows.push({ t: "s", a, b });
+      else { a.forEach(x => rows.push({ t: "s", a: [x], b: [] })); b.forEach(x => rows.push({ t: "s", a: [], b: [x] })); }
+    }
+    if (!brk) rows.push({ t: "brk" });
+    days[d.key] = { start: Math.min(d.latest, Math.max(d.start, src.start || d.start)), rows };
+  }
+  return { days };
+}
+// 依排法算出每一列的時間
+function agTimeline(d, dl, { by, oD, cD }) {
+  const len = l => l.reduce((a, id) => a + by.get(id).dur, 0), rl = r => r.t === "brk" ? AG_BREAK : Math.max(len(r.a), len(r.b));
+  const lim = d.end - (d.tail ? cD : 0), rows = [], notes = []; let t = dl.start, used = 0;
+  const put = (type, dur, x) => { rows.push({ type, from: t, to: t + dur, late: t + dur > (type === "close" ? d.end : lim), ...x }); t += dur; };
+  if (d.head) put("open", oD, { idx: 0 });
+  dl.rows.forEach((r, idx) => {
+    if (r.t === "brk") { // break 不早於指定區間，但後面時間不夠時就提早
+      const hold = Math.min(d.brk[0], lim - dl.rows.slice(idx).reduce((a, x) => a + rl(x), 0));
+      if (hold > t) put("free", hold - t, { idx });
+      if (t + AG_BREAK > d.brk[1] || t < d.brk[0]) notes.push({ k: "brk", from: t });
+      return put("break", AG_BREAK, { idx });
+    }
+    const rooms = [r.a, r.b].map(l => { let o = 0; return l.map(id => { const i = { ...by.get(id), off: o }; o += i.dur; return i; }); });
+    for (const x of rooms[0]) for (const y of rooms[1]) if (x.off < y.off + y.dur && y.off < x.off + x.dur)
+      if (agShare(x.people, y.people)) notes.push({ k: "people", a: x, b: y }); else if (agShare(x.brands, y.brands)) notes.push({ k: "brand", a: x, b: y });
+    used += rl(r); put("block", rl(r), { idx, rooms });
+  });
+  if (lim - t >= AG_FREE) put("free", lim - t, { idx: dl.rows.length });
+  if (d.tail) put("close", cD, { idx: dl.rows.length });
+  return { day: d, start: dl.start, rows, notes, used, over: Math.max(0, t - d.end), free: rows.reduce((a, r) => a + (r.type === "free" && r.to - r.from >= AG_FREE ? r.to - r.from : 0), 0) };
+}
+function agResolve(ideas, saved) {
+  const ctx = agPrep(ideas), layout = agTidy(saved || agAuto(ctx), ctx.by), placed = new Set();
+  Object.values(layout.days).forEach(d => d.rows.forEach(r => r.t === "s" && [...r.a, ...r.b].forEach(id => placed.add(id))));
+  return { ...ctx, layout, manual: !!saved, days: AG_DAYS.map(d => agTimeline(d, layout.days[d.key], ctx)),
+    pool: ctx.rest.filter(i => !placed.has(i.id)), guess: ctx.all.filter(i => i.guess).length };
+}
+/* 拖拉：to = {pool:true} | {day, idx, room, cell:false} 插成新的一列 | {day, idx, room, cell:true, before} 放進那一列的會議室 */
+function agMove(layout, id, to, by) {
+  const L = JSON.parse(JSON.stringify(layout)), D = to.day && L.days[to.day], ref = D && D.rows[to.idx];
+  if (id.startsWith("brk:")) { // break 只能在同一天裡移動
+    if (!D || id !== "brk:" + to.day) return layout;
+    const me = D.rows.find(r => r.t === "brk"); if (ref === me) return layout;
+    D.rows = D.rows.filter(r => r !== me); D.rows.splice(ref ? D.rows.indexOf(ref) : D.rows.length, 0, me);
+    return agTidy(L, by);
+  }
+  const other = to.room === "a" ? "b" : "a";
+  if (to.cell && ref[to.room].length === 1 && ref[other].length === 1 && ref[other][0] === id) { [ref.a, ref.b] = [ref.b, ref.a]; return L; } // 同一列換會議室＝互換
+  Object.values(L.days).forEach(d => d.rows.forEach(r => { if (r.t === "s") { r.a = r.a.filter(x => x !== id); r.b = r.b.filter(x => x !== id); } }));
+  if (to.cell) { const l = ref[to.room], k = to.before ? l.indexOf(to.before) : -1; l.splice(k < 0 ? l.length : k, 0, id); }
+  else if (D) D.rows.splice(ref ? D.rows.indexOf(ref) : D.rows.length, 0, { t: "s", a: [], b: [], [to.room]: [id] });
+  return agTidy(L, by);
 }
 
+/* ---------- Agenda：讀取、顯示、儲存 ----------
+   手動排的結果存在 votes 資料表的 agenda~layout 這一筆（target = agenda:layout），沒有這筆就是自動版 */
+const AG_EDITORS = ["Carson", "Carson Lee"]; // 可以在 Agenda 頁拖拉的人
+const AG_DOC = "agenda~layout";
+const agCan = () => AG_EDITORS.some(n => same(n, me));
+const agSaved = () => { const v = S.votes.find(x => x.id === AG_DOC); return v && v.layout ? v : null; };
 const hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-const personKey = n => String(n || "").replace(/(醫師|主任|教授|院長|部長|副院長)/g, "").replace(/\s+/g, "").toLowerCase();
+const personKey = n => String(n || "").replace(/(醫師|主任|教授|副院長|院長|部長)/g, "").replace(/\s+/g, "").toLowerCase();
 const pplOf = (id, r) => S.people.filter(p => p.ideaId === id && p.role === r).sort((a, b) => a.ts - b.ts).map(p => p.name);
+const agIdeas = () => S.ideas.map(i => ({ id: i.id, title: i.title, duration: i.duration || null, slot: (i.slots || []).find(x => x !== "any") || "any",
+  brands: i.brands || [], people: S.people.filter(p => p.ideaId === i.id).map(p => personKey(p.name)), stars: votesOf("idea:" + i.id, "yes").length, ts: i.ts || 0 }));
 let agKey = "", agRes = null;
+function agNow() {
+  const sv = agSaved(), input = agIdeas(), k = JSON.stringify([input, sv && sv.layout]);
+  if (k !== agKey) { agRes = agResolve(input, sv && sv.layout); agKey = k; }
+  return agRes;
+}
+const agTags = i => i.brands.map(b => `<span class="tag brand">${esc(BRAND_TXT[b] || b)}</span>`).join(" ");
+const agPpl = i => { const f = (l, r) => { const p = pplOf(i.id, r); return `<div class="agi">${l}：${p.length ? p.map(esc).join("、") : "待推薦"}</div>`; }; return f("Speaker", "speaker") + f("Moderator", "moderator"); };
+const agLen = i => `${i.guess ? "時長未定，暫排 " : ""}${i.dur} 分鐘`;
+const agOpen = (i, label) => `<button class="ags" data-act="goto" data-id="${esc(i.id)}">${label || esc(i.title)}</button>`;
+function agNotes(R) {
+  const n = [];
+  R.days.forEach(d => {
+    if (d.over) n.push(`${d.day.name}超出 ${hm(d.day.end)} 共 ${d.over} 分鐘，要移走或縮短 session`);
+    d.notes.forEach(x => n.push(x.k === "brk" ? `${d.day.name}的 break 在 ${hm(x.from)}，不在 ${hm(d.day.brk[0])}–${hm(d.day.brk[1])} 之間`
+      : x.k === "people" ? `「${esc(x.a.title)}」和「${esc(x.b.title)}」同時進行，但推薦的講者或主持人有同一位`
+      : `「${esc(x.a.title)}」和「${esc(x.b.title)}」同時進行，但是同一個 brand`));
+  });
+  if (R.pool.length) n.push(`有 ${R.pool.length} 個 idea 還在待排：${R.pool.map(i => "「" + esc(i.title) + "」").join("、")}`);
+  if (R.guess) n.push(`有 ${R.guess} 個 idea 還沒填時長，Opening／Closing 先以 ${AG_EDGE} 分鐘、其他先以 ${AG_UNKNOWN} 分鐘計算`);
+  return n.length ? `<ul class="agn">${n.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
+}
+const agEdge = (type, x, R) => { const i = type === "open" ? R.open : R.close, l = type === "open" ? "Opening" : "Closing", n = x.to - x.from;
+  return i ? `${agOpen(i, l)}<div class="agi">${n} 分鐘</div>${agPpl(i)}` : `<b>${l}</b><div class="agi">還沒有人提，先預留 ${n} 分鐘</div>`; };
+const agFree = n => n >= AG_FREE ? `還可以排 ${n} 分鐘` : `緩衝 ${n} 分鐘`;
+const agHead = d => d.over ? `<small class="bad">超出 ${d.over} 分鐘</small>` : `<small>${d.free ? `還可以排 ${d.free} 分鐘` : "已排滿"}</small>`;
+const agMode = () => { const v = agSaved(); return v ? `手動版，${esc(canon(v.by || v.user))} ${ago(v.ts)}調整` : "自動版，有人更新 idea 就會重排"; };
+
+// 總覽卡片：唯讀
 function renderDraftAgenda() {
-  const input = S.ideas.map(i => ({ id: i.id, title: i.title, duration: i.duration || null, slot: (i.slots || []).find(x => x !== "any") || "any",
-    brands: i.brands || [], people: S.people.filter(p => p.ideaId === i.id).map(p => personKey(p.name)), stars: votesOf("idea:" + i.id, "yes").length, ts: i.ts || 0 }));
-  const k = JSON.stringify(input); if (k !== agKey) { agRes = buildAgenda(input); agKey = k; }
-  const { days, open, close, guess } = agRes, notes = [];
-  const info = i => {
-    const sp = pplOf(i.id, "speaker"), mo = pplOf(i.id, "moderator");
-    return `<div class="agi">Speaker：${sp.length ? sp.map(esc).join("、") : "待推薦"}</div><div class="agi">Moderator：${mo.length ? mo.map(esc).join("、") : "待推薦"}</div>`;
-  };
-  const sess = (i, from) => `<div><button class="ags" data-act="goto" data-id="${esc(i.id)}">${esc(i.title)}</button>
-    <div class="agi">${i.brands.map(b => `<span class="tag brand">${esc(BRAND_TXT[b] || b)}</span>`).join(" ")} ${from == null ? "" : hm(from) + "–" + hm(from + i.dur) + "，"}${i.guess ? "時長未定，暫排 " : ""}${i.dur} 分鐘${i.stars ? "，⭐ " + i.stars : ""}</div>${info(i)}</div>`;
-  const edge = (label, i, x) => i
-    ? `<button class="ags" data-act="goto" data-id="${esc(i.id)}">${label}</button><div class="agi">${x.to - x.from} 分鐘</div>${info(i)}`
-    : `<b>${label}</b><div class="agi">還沒有人提，先預留 ${x.to - x.from} 分鐘</div>`;
+  const R = agNow();
+  const sess = (i, from) => `<div>${agOpen(i)}<div class="agi">${agTags(i)} ${from == null ? "" : hm(from) + "–" + hm(from + i.dur) + "，"}${agLen(i)}${i.stars ? "，⭐ " + i.stars : ""}</div>${agPpl(i)}</div>`;
   const row = x => {
-    const cls = { break: " brk", free: " free" }[x.type] || "", len = x.to - x.from;
-    const bd = x.type === "open" ? edge("Opening", open, x) : x.type === "close" ? edge("Closing", close, x)
-      : x.type === "break" ? `Break ${len} 分鐘` : x.type === "free" ? (len >= AG_FREE ? `還可以排 ${len} 分鐘` : `緩衝 ${len} 分鐘`)
-      : x.b.rooms.length === 1 ? sess(x.b.rooms[0][0])
-      : `<div class="rooms">${x.b.rooms.map((r, n) => `<div class="room"><div class="rl">會議室 ${"ABCDEFGHIJKLMNOP"[n] || n + 1}</div>${r.map(i => sess(i, x.from + i.off)).join("")}</div>`).join("")}</div>`;
+    const cls = { break: " brk", free: " free" }[x.type] || "", n = x.to - x.from;
+    const bd = x.type === "break" ? `Break ${n} 分鐘` : x.type === "free" ? agFree(n) : x.type !== "block" ? agEdge(x.type, x, R)
+      : x.rooms[0].length && x.rooms[1].length ? `<div class="rooms">${x.rooms.map((r, k) => `<div class="room"><div class="rl">會議室 ${"AB"[k]}</div>${r.map(i => sess(i, x.from + i.off)).join("")}</div>`).join("")}</div>`
+      : sess([...x.rooms[0], ...x.rooms[1]][0]);
     return `<div class="agr${cls}"><div class="tm">${hm(x.from)}–${hm(x.to)}</div><div class="bd">${bd}</div></div>`;
   };
-  const html = days.map(d => {
-    d.rows.forEach(x => x.b && x.b.clash.forEach(c => notes.push(c.k === "people"
-      ? `「${esc(c.a.title)}」和「${esc(c.b.title)}」同時進行，但推薦的講者或主持人有同一位`
-      : `「${esc(c.a.title)}」和「${esc(c.b.title)}」是同一個 brand，時間不夠只好同時進行`)));
-    if (d.over) notes.push(`${d.day.name}超出時間 ${d.over} 分鐘，請縮短 Opening 或 Closing`);
-    return `<div class="agd"><h4><span>${d.day.name} ${fmtD(d.day.date)}</span><small>${d.free ? `還可以排 ${d.free} 分鐘` : "已排滿"}</small></h4>${d.rows.map(row).join("")}</div>`;
-  }).join("");
-  if (guess) notes.push(`有 ${guess} 個 idea 還沒填時長，Opening／Closing 先以 ${AG_EDGE} 分鐘、其他先以 ${AG_UNKNOWN} 分鐘排`);
-  $("#ovAgenda").innerHTML = html + (notes.length ? `<ul class="agn">${notes.map(n => `<li>${n}</li>`).join("")}</ul>` : "");
+  $("#ovAgendaMode").textContent = agMode();
+  $("#ovAgenda").innerHTML = R.days.map(d => `<div class="agd"><h4><span>${d.day.name} ${fmtD(d.day.date)}</span>${agHead(d)}</h4>${d.rows.map(row).join("")}</div>`).join("") + agNotes(R);
 }
+
+// Agenda 分頁：兩間會議室的排程板
+let agDrag = null; const agUndo = [];
+function renderBoard() {
+  if (agDrag && agDrag.on) { agDrag.stale = true; return; } // 拖到一半不重畫
+  const R = agNow(), can = agCan(), sv = agSaved();
+  const grip = (id, label) => can ? `<button class="grip" data-grip="${esc(id)}" aria-label="移動 ${esc(label)}，可用方向鍵" title="拖拉移動">⠿</button>` : "";
+  const card = (i, from, day) => {
+    const off = day && i.slot !== "any" && i.slot !== day ? `<div class="agi want">希望時段是${SLOT_TXT[i.slot] || ""}</div>` : !day && i.slot !== "any" ? `<div class="agi">希望${SLOT_TXT[i.slot] || ""}</div>` : "";
+    return `<div class="bcard" data-sid="${esc(i.id)}" style="min-height:${Math.round(i.dur * 1.5)}px">${grip(i.id, i.title)}
+      <div class="btime">${from == null ? "" : hm(from) + "–" + hm(from + i.dur) + "，"}${agLen(i)}</div>${agOpen(i)}<div class="agi">${agTags(i)}${i.stars ? " ⭐ " + i.stars : ""}</div>${agPpl(i)}${off}</div>`;
+  };
+  const row = (x, day) => {
+    const n = x.to - x.from, tm = `<div class="btm">${hm(x.from)}</div>`, at = `data-idx="${x.idx}" data-kind="${x.type}"`, cl = "brow" + (x.late ? " late" : "");
+    if (x.type === "block") {
+      const cell = (l, k) => { const used = l.reduce((a, i) => a + i.dur, 0), left = n - used;
+        return `<div class="bcell${l.length ? "" : " none"}" data-room="${"ab"[k]}">${l.map(i => card(i, x.from + i.off, day)).join("")}${l.length && left >= AG_FREE ? `<div class="bleft">這間還空 ${left} 分鐘</div>` : ""}</div>`; };
+      return `<div class="${cl}" ${at}>${tm}${cell(x.rooms[0], 0)}${cell(x.rooms[1], 1)}</div>`;
+    }
+    if (x.type === "break") return `<div class="${cl}" ${at}>${tm}<div class="bfull brk bcard" data-sid="brk:${day}">${grip("brk:" + day, "Break")}Break ${n} 分鐘</div></div>`;
+    if (x.type === "free") return `<div class="${cl}" ${at}>${tm}<div class="bfull free" style="min-height:${Math.min(110, Math.max(30, n))}px">${agFree(n)}</div></div>`;
+    return `<div class="${cl}" ${at}>${tm}<div class="bfull edge">${agEdge(x.type, x, R)}</div></div>`;
+  };
+  const starts = d => { const o = [...new Set([d.day.start, d.day.start + 15, d.day.latest, d.start])].sort((a, b) => a - b);
+    return can ? `<label class="agi">開始 <select data-agstart="${d.day.key}">${o.map(m => `<option value="${m}"${m === d.start ? " selected" : ""}>${hm(m)}</option>`).join("")}</select></label>` : ""; };
+  $("#boardLead").textContent = can ? "按住 session 拖拉：上下移動會改順序，拖到另一間會議室就會同時進行。時間會自動重算，改完馬上存檔，大家看到的也會更新。"
+    : "這是目前的 agenda 草稿，會隨大家的 idea 更新。點 session 名稱可以看內容。";
+  $("#boardBar").innerHTML = `<span class="tag${sv ? " acc" : ""}">${agMode()}</span>`
+    + (can ? `<button class="btn sm ghost" type="button" data-act="agundo"${agUndo.length ? "" : " disabled"}>復原上一步</button>${sv ? `<button class="btn sm ghost" type="button" data-act="agauto">重新自動排</button>` : ""}` : "");
+  $("#board").innerHTML = (can || R.pool.length ? `<div class="bpool" data-pool="1"><div class="agi"><b>待排</b>${can ? "，把不排或還沒決定的 session 放這裡" : ""}</div><div class="bpoolin">${R.pool.map(i => card(i, null, "")).join("") || `<span class="agi">目前沒有</span>`}</div></div>` : "")
+    + `<div class="bdays">${R.days.map(d => `<div class="bday" data-day="${d.day.key}"><div class="bh"><b>${d.day.name} ${fmtD(d.day.date)}</b>${agHead(d)}${starts(d)}</div>
+      <div class="brow bcols"><div></div><div>會議室 A</div><div>會議室 B</div></div>${d.rows.map(x => row(x, d.day.key)).join("")}</div>`).join("")}</div>` + agNotes(R);
+  $("#board").classList.toggle("can", can);
+  const nt = $("#nPool"), n = can && sv ? R.pool.length : 0; nt.hidden = !n; nt.textContent = n;
+}
+const agStore = v => v ? store.put("votes", AG_DOC, v) : store.del("votes", AG_DOC);
+const agSnap = () => { const v = agSaved(); if (!v) return null; const { id, ...rest } = v; return rest; };
+const agSave = safe(async layout => {
+  agUndo.push(agSnap()); if (agUndo.length > 30) agUndo.shift();
+  await agStore({ target: "agenda:layout", user: me, by: me, v: "yes", ts: Date.now(), layout });
+});
+function agApply(id, to) {
+  const R = agNow(), next = agMove(R.layout, id, to, R.by);
+  if (JSON.stringify(next) !== JSON.stringify(R.layout)) return agSave(next);
+}
+
+/* 拖拉：滑鼠按住整張卡片，觸控按住 ⠿ */
+const agHit = (x, y, id) => { // 游標在哪裡 → 會放到哪裡
+  const inR = (r, m = 0) => x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m, brk = id.startsWith("brk:");
+  const pool = $("#board .bpool"); if (pool && inR(pool.getBoundingClientRect())) return brk ? null : { pool: true, el: pool };
+  const day = [...document.querySelectorAll("#board .bday")].find(d => inR(d.getBoundingClientRect(), 8)); if (!day || (brk && id !== "brk:" + day.dataset.day)) return null;
+  const rows = [...day.querySelectorAll(".brow[data-idx]")], cols = day.querySelectorAll(".bcols > div"), room = x < cols[2].getBoundingClientRect().left - 3 ? "a" : "b";
+  const line = (yy, idx) => ({ day: day.dataset.day, idx, room, cell: false, line: yy });
+  for (const el of rows) {
+    const r = el.getBoundingClientRect(), idx = +el.dataset.idx, k = el.dataset.kind; if (y > r.bottom + 4) continue;
+    if (k === "open") return line(r.bottom + 3, idx);
+    if (k === "close") return line(r.top - 3, idx);
+    if (k === "free") return line(r.top - 3, idx);
+    const up = y < r.top + r.height / 2, ins = () => up ? line(r.top - 3, idx) : line(r.bottom + 3, idx + 1);
+    if (k === "break" || brk || y < r.top + 9 || y > r.bottom - 9) return ins();
+    const cell = el.querySelector(`.bcell[data-room=${room}]`), other = el.querySelector(`.bcell:not([data-room=${room}])`);
+    const mine = [...cell.querySelectorAll(".bcard")].filter(c => c.dataset.sid !== id), oth = [...other.querySelectorAll(".bcard")].filter(c => c.dataset.sid !== id);
+    if (!mine.length) return { day: day.dataset.day, idx, room, cell: true, el: cell };
+    if (!oth.length && !other.querySelector(".bcard")) return ins();
+    const nx = mine.find(c => { const q = c.getBoundingClientRect(); return y < q.top + q.height / 2; });
+    return { day: day.dataset.day, idx, room, cell: true, before: nx ? nx.dataset.sid : null, el: cell };
+  }
+  const last = rows[rows.length - 1]; return line(last.getBoundingClientRect().bottom + 3, +last.dataset.idx);
+};
+const agWhere = (id, R) => { for (const d of R.days) for (const x of d.rows) {
+  if (x.type === "break" && id === "brk:" + d.day.key) return hm(x.from);
+  if (x.rooms) for (const k of [0, 1]) for (const i of x.rooms[k]) if (i.id === id) return `${d.day.name} ${hm(x.from + i.off)}–${hm(x.from + i.off + i.dur)}，會議室 ${"AB"[k]}`;
+} return "待排"; };
+function agMark(to) {
+  document.querySelectorAll("#board .dropin").forEach(e => e.classList.remove("dropin"));
+  const ln = $("#dropLine"); ln.hidden = !(to && to.line != null);
+  if (!to) return;
+  if (to.el) to.el.classList.add("dropin");
+  if (to.line != null) { const c = $(`#board .bday[data-day=${to.day}] .bcols`).children, full = agDrag.id.startsWith("brk:"), a = c[full || to.room === "a" ? 1 : 2].getBoundingClientRect(), b = c[full || to.room === "b" ? 2 : 1].getBoundingClientRect();
+    ln.style.cssText = `left:${a.left}px;width:${b.right - a.left}px;top:${to.line - 2}px`; }
+}
+function agStep() {
+  const g = agDrag; if (!g || !g.on) return;
+  const v = g.y < 70 ? -12 : g.y > innerHeight - 70 ? 12 : 0; if (v) scrollBy(0, v);
+  g.ghost.style.transform = `translate(${g.x - g.dx}px,${g.y - g.dy}px)`;
+  g.to = agHit(g.x, g.y, g.id); agMark(g.to);
+  const k = g.to ? JSON.stringify([g.to.day, g.to.idx, g.to.room, g.to.cell, g.to.before, g.to.pool]) : "";
+  if (k !== g.k) { g.k = k; const R = agNow();
+    g.ghost.querySelector(".gtip").textContent = g.to ? agWhere(g.id, agResolve(agIdeas(), agMove(R.layout, g.id, g.to, R.by))) : "放開就取消"; }
+  g.raf = requestAnimationFrame(agStep);
+}
+function agEnd(drop) {
+  const g = agDrag; if (!g) return; agDrag = null; if (!g.on) return;
+  cancelAnimationFrame(g.raf); g.ghost.remove(); g.card.classList.remove("moving"); document.body.classList.remove("dragging");
+  document.querySelectorAll("#board .dropin").forEach(e => e.classList.remove("dropin")); $("#dropLine").hidden = true;
+  agDragged = Date.now();
+  if (drop && g.to) agApply(g.id, g.to);
+  if (g.stale) renderBoard();
+}
+let agDragged = 0;
+$("#board").addEventListener("pointerdown", e => {
+  const c = e.target.closest(".bcard"); if (!c || !agCan() || e.button || agDrag) return;
+  if (e.pointerType !== "mouse" && !e.target.closest(".grip")) return;
+  const r = c.getBoundingClientRect();
+  agDrag = { id: c.dataset.sid, card: c, pid: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: Math.min(e.clientY - r.top, 60), w: r.width };
+});
+addEventListener("pointermove", e => {
+  const g = agDrag; if (!g || e.pointerId !== g.pid) return;
+  g.x = e.clientX; g.y = e.clientY;
+  if (g.on || Math.hypot(g.x - g.x0, g.y - g.y0) < 6) return;
+  g.on = true; g.ghost = document.createElement("div"); g.ghost.className = "bghost"; g.ghost.style.width = g.w + "px";
+  const t = g.card.querySelector(".ags"); g.ghost.innerHTML = `<b>${t ? esc(t.textContent) : "Break"}</b><div class="gtip"></div>`;
+  document.body.append(g.ghost); document.body.classList.add("dragging"); g.card.classList.add("moving"); agStep();
+});
+addEventListener("pointerup", e => { if (agDrag && e.pointerId === agDrag.pid) agEnd(true); });
+addEventListener("pointercancel", e => { if (agDrag && e.pointerId === agDrag.pid) agEnd(false); });
+addEventListener("click", e => { if (Date.now() - agDragged < 250 && e.target.closest("#board")) { e.stopPropagation(); e.preventDefault(); } }, true);
+addEventListener("keydown", e => {
+  if (e.key === "Escape" && agDrag) return agEnd(false);
+  const b = e.target.closest && e.target.closest("[data-grip]"), dir = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: "a", ArrowRight: "b" }[e.key]; if (!b || !dir || !agCan()) return;
+  e.preventDefault(); const id = b.dataset.grip, R = agNow();
+  const refocus = () => { const el = [...document.querySelectorAll("[data-grip]")].find(x => x.dataset.grip === id); if (el) el.focus(); };
+  for (const [day, d] of Object.entries(R.layout.days)) { const idx = d.rows.findIndex(r => r.t === "brk" ? id === "brk:" + day : r.a.includes(id) || r.b.includes(id)); if (idx < 0) continue;
+    const r = d.rows[idx], room = r.t === "s" && r.b.includes(id) ? "b" : "a", pair = r.t === "s" && r.a.length + r.b.length > 1; let to;
+    if (typeof dir === "string") { if (r.t === "brk" || dir === room) return; to = { day, idx, room: dir, cell: true }; }
+    else { const k = dir < 0 ? (pair ? idx : idx - 1) : (pair ? idx + 1 : idx + 2); if (k < 0 || k > d.rows.length) return; to = { day, idx: k, room, cell: false }; }
+    Promise.resolve(agApply(id, to)).then(() => setTimeout(refocus, 60)); return; }
+  if (R.pool.some(i => i.id === id)) { const day = AG_DAYS[0].key; Promise.resolve(agApply(id, { day, idx: R.layout.days[day].rows.length, room: "a", cell: false })).then(() => setTimeout(refocus, 60)); }
+});
+document.addEventListener("change", e => {
+  const k = e.target.dataset && e.target.dataset.agstart; if (!k || !agCan()) return;
+  const L = JSON.parse(JSON.stringify(agNow().layout)); L.days[k].start = +e.target.value; agSave(L);
+});
 
 /* ---------- 總覽 ---------- */
 function renderOverview() {
@@ -1015,15 +1287,15 @@ function renderAll() {
   nt.hidden = !td; nt.textContent = td ? "🔔" + td : "";
   $("#myTodo").innerHTML = $("#ideaTodo").innerHTML = todoHtml();
   $("#userList").innerHTML = S.users.map(u => `<option value="${esc(u.name)}">`).join("");
-  renderOverview(); renderHotels(); renderDates(); renderIdeas(); renderAgenda(); renderNames();
+  renderOverview(); renderHotels(); renderDates(); renderIdeas(); renderAgenda(); renderBoard(); renderNames();
 }
 for (const col of Object.keys(S)) store.sub(col, docs => { S[col] = docs; renderAll(); });
 setInterval(renderAll, 60000); // 更新「幾分鐘前」
 
 /* ---------- 啟動 ---------- */
 const startTab = (location.hash || "").slice(1);
-showTab(["overview", "hotels", "dates", "ideas", "names"].includes(startTab) ? startTab : "overview");
-addEventListener("hashchange", () => { const t = location.hash.slice(1); if (["overview", "hotels", "dates", "ideas", "names"].includes(t)) showTab(t); });
+showTab(["overview", "hotels", "dates", "ideas", "agenda", "names"].includes(startTab) ? startTab : "overview");
+addEventListener("hashchange", () => { const t = location.hash.slice(1); if (["overview", "hotels", "dates", "ideas", "agenda", "names"].includes(t)) showTab(t); });
 const saved = lsGet("bs27_me");
 if (saved) enter(saved); else $("#nameIn").focus();
 </script>
