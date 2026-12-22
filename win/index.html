@@ -1073,9 +1073,9 @@ function agMove(layout, id, to, ctx) {
 
 /* ---------- Agenda：讀取、顯示、儲存 ----------
    手動排的結果存在 votes 資料表的 agenda~layout 這一筆（target = agenda:layout），沒有這筆就是自動版 */
-const AG_EDITORS = ["Carson", "Carson Lee"]; // 可以在 Agenda 頁拖拉的人
+const AG_EDITOR = "Carson"; // 只有用這個名字登入才能調整 Agenda（名字對照頁連過來的別名不算）
 const AG_DOC = "agenda~layout";
-const agCan = () => AG_EDITORS.some(n => same(n, me));
+const agCan = () => eq(me, AG_EDITOR);
 const agSaved = () => { const v = S.votes.find(x => x.id === AG_DOC); return v && v.layout ? v : null; };
 const hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 const personKey = n => String(n || "").replace(/(醫師|主任|教授|副院長|院長|部長)/g, "").replace(/\s+/g, "").toLowerCase();
@@ -1152,7 +1152,7 @@ function renderBoard() {
   const starts = d => { const o = [...new Set([d.day.start, d.day.start + 15, d.day.latest, d.start])].sort((a, b) => a - b);
     return can ? `<label class="agi">開始 <select data-agstart="${d.day.key}">${o.map(m => `<option value="${m}"${m === d.start ? " selected" : ""}>${hm(m)}</option>`).join("")}</select></label>` : ""; };
   $("#boardLead").textContent = can ? "按住 session 拖拉：上下移動會改順序，拖到另一間會議室就會同時進行。Opening 固定在當天最前面，Closing 固定在最後面。時間會自動重算，改完馬上存檔，大家看到的也會更新。"
-    : "這是目前的 agenda 草稿，會隨大家的 idea 更新。點 session 名稱可以看內容。";
+    : "🔒 Agenda 已鎖定，只有 Carson 可以調整。點 session 名稱可以看內容；想改自己的 session，請到活動 idea 頁調整時長或時段。";
   $("#boardBar").innerHTML = `<span class="tag${sv ? " acc" : ""}">${agMode()}</span>`
     + (can ? `<button class="btn sm ghost" type="button" data-act="agundo"${agUndo.length ? "" : " disabled"}>復原上一步</button>${sv ? `<button class="btn sm ghost" type="button" data-act="agauto">重新自動排</button>` : ""}` : "");
   $("#board").innerHTML = (can || R.pool.length ? `<div class="bpool" data-pool="1"><div class="agi"><b>待排</b>${can ? "，把不排或還沒決定的 session 放這裡" : ""}</div><div class="bpoolin">${R.pool.map(i => card(i, null, "")).join("") || `<span class="agi">目前沒有</span>`}</div></div>` : "")
@@ -1161,7 +1161,7 @@ function renderBoard() {
   $("#board").classList.toggle("can", can);
   const nt = $("#nPool"), n = can && sv ? R.pool.length : 0; nt.hidden = !n; nt.textContent = n;
 }
-const agStore = v => v ? store.put("votes", AG_DOC, v) : store.del("votes", AG_DOC);
+const agStore = async v => !agCan() ? toast("Agenda 已鎖定，只有 Carson 可以調整") : v ? store.put("votes", AG_DOC, v) : store.del("votes", AG_DOC);
 const agSnap = () => { const v = agSaved(); if (!v) return null; const { id, ...rest } = v; return rest; };
 const agSave = safe(async layout => {
   agUndo.push(agSnap()); if (agUndo.length > 30) agUndo.shift();
