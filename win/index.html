@@ -169,6 +169,21 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
 .invalid .slots{animation:shake .45s}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
 @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.agd{margin-top:14px}
+.agd h4{margin:0 0 4px;font-size:14px;color:var(--teal);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.agd h4 small{font-weight:600;color:var(--muted);font-size:12px}
+.agr{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.agr .tm{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px;white-space:nowrap}
+.agr.brk .bd,.agr.free .bd{color:var(--muted);font-size:13px}
+.agr.free .bd{border:1.5px dashed #c9c3b5;border-radius:8px;padding:3px 9px}
+.agr .rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.agr .room{border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:#faf8f3;display:grid;gap:8px;align-content:start}
+.agr .rl{font-size:11px;font-weight:700;color:#a6460b}
+.ags{background:none;border:0;padding:0;text-align:left;cursor:pointer;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.ags:hover{text-decoration:underline}
+.agi{font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.agi .tag{padding:1px 7px}
+.agn{margin:12px 0 0;padding:8px 10px 8px 24px;background:var(--accentbg);border-radius:8px;font-size:12px;color:#8a3b0a}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
 #toast.show{opacity:1}
 </style>
@@ -221,7 +236,7 @@ nav.tabs .n.alert,nav.tabs button[aria-selected=true] .n.alert{background:var(--
       <div class="grid two">
         <div class="card"><h3>飯店人氣</h3><div id="ovHotels"></div></div>
         <div class="card"><h3>日期：可以 vs 有衝突</h3><div id="ovDates"></div></div>
-        <div class="card"><h3>Priority 最高的活動 idea</h3><div id="ovIdeas"></div></div>
+        <div class="card"><h3>Draft agenda</h3><div class="meta" style="margin-top:2px">依大家填的時長、希望時段和 ⭐ 自動排，有人更新就會重排</div><div id="ovAgenda"></div></div>
         <div class="card"><h3>最新動態</h3><ul class="feed" id="ovFeed"></ul></div>
       </div>
     </section>
@@ -706,6 +721,7 @@ document.addEventListener("click", safe(async e => {
   if (b.dataset.act === "quicklink") return linkName(b.dataset.alias, b.dataset.to);
   if (b.dataset.act === "unlink") { await store.del("aliases", b.dataset.id); toast("已解除連結"); return; }
   if (b.dataset.act === "goto") {
+    if (brandFilter !== "ALL") { brandFilter = "ALL"; renderIdeas(); }
     showTab("ideas");
     const el = document.getElementById("idea-" + b.dataset.id);
     if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
@@ -795,6 +811,169 @@ function downloadCsv() {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+/* ---------- Draft agenda 自動排程 ----------
+   規則改這裡就好；時間單位是「當天第幾分鐘」，14:30 = 14*60+30 */
+const AG_DAYS = [
+  { key: "d1pm", name: "第一天", date: "2027-06-26", start: 870, latest: 900, end: 1110, brk: [960, 1020], head: true },
+  { key: "d2am", name: "第二天", date: "2027-06-27", start: 510, latest: 540, end: 720, brk: [600, 660], tail: true }
+];
+const AG_BREAK = 15, AG_EDGE = 15, AG_UNKNOWN = 30; // break、Opening/Closing 預留、時長未定時暫估
+const AG_FREE = 15; // 超過這個長度的空檔才標成「還可以排」
+
+function editDist(a, b) {
+  let p = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i];
+    for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    p = c;
+  }
+  return p[b.length];
+}
+// 標題是不是 Opening / Closing（容許打錯字；"Opening the door to…" 這種演講題目不算）
+function edgeKind(title) {
+  const t = String(title || "").trim().toLowerCase();
+  if (/^(開場|開幕)/.test(t)) return "open";
+  if (/^(閉幕|閉場|結語)/.test(t)) return "close";
+  const m = t.match(/^([a-z]+)\s*(.*)$/); if (!m) return "";
+  if (m[2] && !/^(remarks?|speech|session|ceremony|address|talk|by|with|and|[^a-z0-9\s])/.test(m[2])) return "";
+  if (m[1].length >= 6 && editDist(m[1], "opening") <= 2) return "open";
+  if (m[1].length >= 6 && editDist(m[1], "closing") <= 2) return "close";
+  return "";
+}
+const agShare = (a, b) => a.some(x => b.includes(x));
+// 把同一個時段的 session 分到幾個會議室；同 brand、同講者盡量留在同一間依序進行
+function agPack(items) {
+  const dur = Math.max(...items.map(i => i.dur)), rooms = [];
+  for (const it of [...items].sort((a, b) => b.dur - a.dur || a.rank - b.rank)) {
+    const fit = rooms.filter(r => r.used + it.dur <= dur);
+    const r = fit.find(r => r.items.some(x => agShare(x.brands, it.brands) || agShare(x.people, it.people))) || fit[0];
+    if (r) { r.items.push(it); r.used += it.dur; } else rooms.push({ items: [it], used: it.dur });
+  }
+  rooms.sort((a, b) => Math.min(...a.items.map(x => x.rank)) - Math.min(...b.items.map(x => x.rank)));
+  const clash = [];
+  rooms.forEach((r, ri) => { let t = 0; r.items.forEach(x => { x.off = t; x.room = ri; t += x.dur; }); });
+  items.forEach((a, i) => items.slice(i + 1).forEach(b => {
+    if (a.room === b.room || a.off >= b.off + b.dur || b.off >= a.off + a.dur) return;
+    if (agShare(a.people, b.people)) clash.push({ k: "people", a, b });
+    else if (agShare(a.brands, b.brands)) clash.push({ k: "brand", a, b });
+  }));
+  // off/room 會被下一次試排覆寫，所以各自存一份
+  return { dur, items, rank: Math.min(...items.map(x => x.rank)), clash,
+    rooms: rooms.map(r => r.items.map(x => ({ ...x }))) };
+}
+// 排得下就全部依序；排不下才把某兩個時段併成同時進行，直到塞得進去
+function agBlocks(items, cap) {
+  let bs = items.map(i => agPack([i]));
+  const sum = () => bs.reduce((a, b) => a + b.dur, 0);
+  while (bs.length > 1 && sum() > cap) {
+    let best = null; const over = sum() - cap;
+    for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+      const m = agPack([...bs[i].items, ...bs[j].items]), save = bs[i].dur + bs[j].dur - m.dur;
+      const cost = m.clash.reduce((a, c) => a + (c.k === "people" ? 5000 : 1000), 0)
+        + Math.max(0, over - save) * 4                       // 併一次就夠最好
+        + (m.rooms.length - 1) * 20 + Math.abs(bs[i].dur - bs[j].dur)
+        - Math.min(bs[i].rank, bs[j].rank) * .1;             // 星星多的盡量不併
+      if (!best || cost < best.cost) best = { cost, i, j, m };
+    }
+    bs = bs.filter((_, k) => k !== best.i && k !== best.j).concat(best.m);
+  }
+  return bs.sort((a, b) => a.rank - b.rank);
+}
+// 決定開始時間、哪些 session 在 break 前、break 幾點
+function agPlace(day, bs, open, close) {
+  const n = bs.length, total = bs.reduce((a, b) => a + b.dur, 0), lim = day.end - close;
+  let best = null;
+  for (let mask = 0; mask < 1 << n; mask++) {
+    let pre = 0, k = 0, inv = 0;
+    for (let i = 0; i < n; i++) if (mask >> i & 1) { pre += bs[i].dur; k++; inv += i + 1 - k; }
+    for (let s = day.start; s <= day.latest; s += 5) {
+      const at = s + open + pre;
+      for (const b of new Set([at, Math.max(at, day.brk[0])])) {
+        const gap = b - at, fin = b + AG_BREAK + total - pre;
+        const off = Math.max(0, day.brk[0] - b, b + AG_BREAK - day.brk[1]);
+        const cost = Math.max(0, fin - lim) * 1000 + off * 10 + (s - day.start) * 3
+          + (gap ? (gap < 30 ? gap * 5 : gap * 2) : 0) + inv * 5
+          + (n > 1 && (k === 0 || k === n) ? 60 : 0) + (n && k === 0 ? 200 : 0);
+        if (!best || cost < best.cost) best = { cost, s, b, mask, fin };
+      }
+    }
+  }
+  const rows = []; let t = best.s;
+  const put = (type, dur, x = {}) => { rows.push({ type, from: t, to: t + dur, ...x }); t += dur; };
+  const gapTo = to => { if (to > t) put("free", to - t); };
+  if (open) put("open", open);
+  bs.forEach((b, i) => { if (best.mask >> i & 1) put("block", b.dur, { b }); });
+  gapTo(best.b); put("break", AG_BREAK);
+  bs.forEach((b, i) => { if (!(best.mask >> i & 1)) put("block", b.dur, { b }); });
+  if (lim - t >= AG_FREE) gapTo(lim);
+  if (close) put("close", close);
+  return { rows, over: Math.max(0, t - day.end), free: rows.filter(r => r.type === "free" && r.to - r.from >= AG_FREE).reduce((a, r) => a + r.to - r.from, 0) };
+}
+function buildAgenda(ideas) { // ideas: {id,title,duration,slot,brands,people,stars,ts}
+  const all = [...ideas].sort((a, b) => b.stars - a.stars || a.ts - b.ts)
+    .map((i, rank) => ({ ...i, rank, dur: i.duration || AG_UNKNOWN, guess: !i.duration }));
+  const open = all.find(i => edgeKind(i.title) === "open"), close = all.find(i => edgeKind(i.title) === "close");
+  const oD = open && open.duration || AG_EDGE, cD = close && close.duration || AG_EDGE;
+  const rest = all.filter(i => i !== open && i !== close);
+  const cap = AG_DAYS.map(d => d.end - d.start - AG_BREAK - (d.head ? oD : 0) - (d.tail ? cD : 0));
+  const load = AG_DAYS.map(d => rest.filter(i => i.slot === d.key).reduce((a, i) => a + i.dur, 0));
+  const flex = rest.filter(i => !AG_DAYS.some(d => d.key === i.slot)), pick = new Map();
+  const score = l => l.reduce((a, x, k) => a + Math.max(0, x - cap[k]) * 100, 0) + Math.abs(cap[0] - l[0] - cap[1] + l[1]);
+  if (flex.length <= 12) { // 「未定／都可以」：放到能讓兩天都最不擠的那一天
+    let best = null;
+    for (let m = 0; m < 1 << flex.length; m++) {
+      const l = [...load]; flex.forEach((i, k) => l[m >> k & 1] += i.dur);
+      const c = score(l); if (!best || c < best.c) best = { c, m };
+    }
+    flex.forEach((i, k) => pick.set(i.id, best.m >> k & 1));
+  } else for (const i of [...flex].sort((a, b) => b.dur - a.dur)) {
+    const c = [0, 1].map(k => score(load.map((x, j) => x + (j === k ? i.dur : 0)))), k = c[1] < c[0] ? 1 : 0;
+    load[k] += i.dur; pick.set(i.id, k);
+  }
+  const days = AG_DAYS.map((d, k) => {
+    const items = rest.filter(i => i.slot === d.key || pick.get(i.id) === k);
+    return { day: d, ...agPlace(d, agBlocks(items, cap[k]), d.head ? oD : 0, d.tail ? cD : 0) };
+  });
+  return { days, open, close, guess: all.filter(i => i.guess).length };
+}
+
+const hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const personKey = n => String(n || "").replace(/(醫師|主任|教授|院長|部長|副院長)/g, "").replace(/\s+/g, "").toLowerCase();
+const pplOf = (id, r) => S.people.filter(p => p.ideaId === id && p.role === r).sort((a, b) => a.ts - b.ts).map(p => p.name);
+let agKey = "", agRes = null;
+function renderDraftAgenda() {
+  const input = S.ideas.map(i => ({ id: i.id, title: i.title, duration: i.duration || null, slot: (i.slots || []).find(x => x !== "any") || "any",
+    brands: i.brands || [], people: S.people.filter(p => p.ideaId === i.id).map(p => personKey(p.name)), stars: votesOf("idea:" + i.id, "yes").length, ts: i.ts || 0 }));
+  const k = JSON.stringify(input); if (k !== agKey) { agRes = buildAgenda(input); agKey = k; }
+  const { days, open, close, guess } = agRes, notes = [];
+  const info = i => {
+    const sp = pplOf(i.id, "speaker"), mo = pplOf(i.id, "moderator");
+    return `<div class="agi">Speaker：${sp.length ? sp.map(esc).join("、") : "待推薦"}</div><div class="agi">Moderator：${mo.length ? mo.map(esc).join("、") : "待推薦"}</div>`;
+  };
+  const sess = (i, from) => `<div><button class="ags" data-act="goto" data-id="${esc(i.id)}">${esc(i.title)}</button>
+    <div class="agi">${i.brands.map(b => `<span class="tag brand">${esc(BRAND_TXT[b] || b)}</span>`).join(" ")} ${from == null ? "" : hm(from) + "–" + hm(from + i.dur) + "，"}${i.guess ? "時長未定，暫排 " : ""}${i.dur} 分鐘${i.stars ? "，⭐ " + i.stars : ""}</div>${info(i)}</div>`;
+  const edge = (label, i, x) => i
+    ? `<button class="ags" data-act="goto" data-id="${esc(i.id)}">${label}</button><div class="agi">${x.to - x.from} 分鐘</div>${info(i)}`
+    : `<b>${label}</b><div class="agi">還沒有人提，先預留 ${x.to - x.from} 分鐘</div>`;
+  const row = x => {
+    const cls = { break: " brk", free: " free" }[x.type] || "", len = x.to - x.from;
+    const bd = x.type === "open" ? edge("Opening", open, x) : x.type === "close" ? edge("Closing", close, x)
+      : x.type === "break" ? `Break ${len} 分鐘` : x.type === "free" ? (len >= AG_FREE ? `還可以排 ${len} 分鐘` : `緩衝 ${len} 分鐘`)
+      : x.b.rooms.length === 1 ? sess(x.b.rooms[0][0])
+      : `<div class="rooms">${x.b.rooms.map((r, n) => `<div class="room"><div class="rl">會議室 ${"ABCDEFGHIJKLMNOP"[n] || n + 1}</div>${r.map(i => sess(i, x.from + i.off)).join("")}</div>`).join("")}</div>`;
+    return `<div class="agr${cls}"><div class="tm">${hm(x.from)}–${hm(x.to)}</div><div class="bd">${bd}</div></div>`;
+  };
+  const html = days.map(d => {
+    d.rows.forEach(x => x.b && x.b.clash.forEach(c => notes.push(c.k === "people"
+      ? `「${esc(c.a.title)}」和「${esc(c.b.title)}」同時進行，但推薦的講者或主持人有同一位`
+      : `「${esc(c.a.title)}」和「${esc(c.b.title)}」是同一個 brand，時間不夠只好同時進行`)));
+    if (d.over) notes.push(`${d.day.name}超出時間 ${d.over} 分鐘，請縮短 Opening 或 Closing`);
+    return `<div class="agd"><h4><span>${d.day.name} ${fmtD(d.day.date)}</span><small>${d.free ? `還可以排 ${d.free} 分鐘` : "已排滿"}</small></h4>${d.rows.map(row).join("")}</div>`;
+  }).join("");
+  if (guess) notes.push(`有 ${guess} 個 idea 還沒填時長，Opening／Closing 先以 ${AG_EDGE} 分鐘、其他先以 ${AG_UNKNOWN} 分鐘排`);
+  $("#ovAgenda").innerHTML = html + (notes.length ? `<ul class="agn">${notes.map(n => `<li>${n}</li>`).join("")}</ul>` : "");
+}
+
 /* ---------- 總覽 ---------- */
 function renderOverview() {
   const allHotels = [...HOTELS.map(h => ({ id: h.id, name: h.name })), ...S.hotels.map(h => ({ id: h.id, name: h.name + "（推薦）" }))]
@@ -809,10 +988,7 @@ function renderOverview() {
       <div class="dbar" style="margin-top:4px"><div class="y" style="width:${y / tot * 100}%"></div><div class="n" style="width:${n / tot * 100}%"></div></div></div>`;
   }).join("");
 
-  const ideas = S.ideas.map(i => ({ ...i, c: votesOf("idea:" + i.id, "yes").length })).sort((a, b) => b.c - a.c || b.ts - a.ts).slice(0, 5);
-  $("#ovIdeas").innerHTML = ideas.length ? `<ul class="feed">${ideas.map(i => {
-    const sp = S.people.some(p => p.ideaId === i.id && p.role === "speaker");
-    return `<li><b>${esc(i.title)}</b> <span class="t">⭐ ${i.c}${i.duration ? " · " + i.duration + " 分鐘" : ""}${sp ? "" : " · speaker 待推薦"}</span></li>`; }).join("")}</ul>` : `<div class="empty">還沒有 idea。</div>`;
+  renderDraftAgenda();
 
   const feed = [
     ...S.hotels.map(h => ({ ts: h.ts, t: `<b>${esc(h.by)}</b> 推薦了飯店「${esc(h.name)}」` })),
