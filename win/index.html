@@ -952,6 +952,7 @@ const AG_DAYS = [
   { key: "d2am", name: "第二天", date: "2027-06-27", start: 510, latest: 540, end: 720, brk: [600, 660], tail: true }
 ];
 const AG_BREAK = 15, AG_EDGE = 15, AG_UNKNOWN = 30; // break、Opening/Closing 預留、時長未定時暫估
+const AG_LEAD = [/\bAI co-?\s?creation/i]; // 標題符合的 session 固定當天第一場（Opening 之後），用來吸引醫師準時到場
 const AG_FREE = 15; // 超過這個長度的空檔才標成「還可以排」
 
 function nearWord(a, b) { // 容許打錯一個字母或相鄰字母對調（Opeining、Opneing），但 dosing、choosing 不算 closing
@@ -983,6 +984,7 @@ function agPack(items) {
     if (r) { r.items.push(it); r.used += it.dur; } else rooms.push({ items: [it], used: it.dur });
   }
   rooms.sort((a, b) => Math.min(...a.items.map(x => x.rank)) - Math.min(...b.items.map(x => x.rank)));
+  rooms.forEach(r => r.items.sort((a, b) => !!b.lead - !!a.lead)); // 固定第一場的排在會議室最前面
   const clash = [];
   rooms.forEach((r, ri) => { let t = 0; r.items.forEach(x => { x.off = t; x.room = ri; t += x.dur; }); });
   items.forEach((a, i) => items.slice(i + 1).forEach(b => {
@@ -1006,6 +1008,7 @@ function agBlocks(items, cap) {
         const m = agPack([...bs[i].items, ...bs[j].items]), save = bs[i].dur + bs[j].dur - m.dur;
         if (m.rooms.length > 2 || save <= 0) continue;
         const cost = m.clash.reduce((a, c) => a + (c.k === "people" ? 5000 : 1000), 0)
+          + (m.items.some(x => x.lead) ? 2000 : 0)             // 固定第一場的盡量全員參加，不併
           + Math.max(0, over - save) * 4 + Math.abs(bs[i].dur - bs[j].dur)
           - Math.min(bs[i].rank, bs[j].rank) * .1;             // 星星多的盡量不併
         if (!best || cost < best.cost) best = { cost, i, j, m };
@@ -1020,8 +1023,9 @@ function agBlocks(items, cap) {
 // 決定開始時間、哪些 session 在 break 前、break 幾點
 function agPlace(day, bs, open, close) {
   const n = bs.length, total = bs.reduce((a, b) => a + b.dur, 0), lim = day.end - close;
-  let best = null;
+  let best = null; const lead = n && bs[0].items.some(x => x.lead);
   for (let mask = 0; mask < 1 << n; mask++) {
+    if (lead && !(mask & 1)) continue; // 固定第一場的一定在 break 前
     let pre = 0, k = 0, inv = 0;
     for (let i = 0; i < n; i++) if (mask >> i & 1) { pre += bs[i].dur; k++; inv += i + 1 - k; }
     for (let s = day.start; s <= day.latest; s += 5) {
@@ -1041,8 +1045,9 @@ function agPlace(day, bs, open, close) {
 }
 // ideas: {id,title,duration,slot,brands,people,stars,ts}；saved: 手動版 {days:{d1pm:{start,rows},d2am:{…}}} 或 null
 function agPrep(ideas) {
-  const all = [...ideas].sort((a, b) => b.stars - a.stars || a.ts - b.ts)
-    .map((i, rank) => { const edge = edgeKind(i.title); return { ...i, rank, edge, dur: i.duration || (edge ? AG_EDGE : AG_UNKNOWN), guess: !i.duration }; });
+  const lead = i => !edgeKind(i.title) && AG_LEAD.some(r => r.test(i.title));
+  const all = [...ideas].sort((a, b) => lead(b) - lead(a) || b.stars - a.stars || a.ts - b.ts)
+    .map((i, rank) => { const edge = edgeKind(i.title); return { ...i, rank, edge, lead: lead(i), dur: i.duration || (edge ? AG_EDGE : AG_UNKNOWN), guess: !i.duration }; });
   const rest = all.filter(i => !i.edge), edges = all.filter(i => i.edge);
   return { all, rest, edges, by: new Map(all.map(i => [i.id, i])) };
 }
@@ -1088,6 +1093,8 @@ function agTidy(layout, { by, edges }) {
       else { a.forEach(x => rows.push({ t: "s", a: [x], b: [] })); b.forEach(x => rows.push({ t: "s", a: [], b: [x] })); }
     }
     if (!brk) rows.push({ t: "brk" });
+    const isLead = id => by.get(id).lead, li = rows.findIndex(r => r.t === "s" && [...r.a, ...r.b].some(isLead));
+    if (li >= 0) { const r = rows.splice(li, 1)[0]; for (const k of ["a", "b"]) r[k].sort((x, y) => isLead(y) - isLead(x)); rows.unshift(r); } // 不管怎麼拖，都是當天第一場
     days[d.key] = { start: Math.min(d.latest, Math.max(d.start, src.start || d.start)), rows, open: ok(src.open, "open"), close: ok(src.close, "close") };
   }
   edges.forEach(i => { if (!seen.has(i.id)) days[agEdgeDay(i)][i.edge].push(i.id); }); // 新的 Opening／Closing 直接歸位
@@ -1128,6 +1135,11 @@ function agMove(layout, id, to, ctx) {
   if (me && me.edge) { // Opening／Closing 不管拖到哪裡，都固定在那一天的最前面／最後面
     L.off = (L.off || []).filter(x => x !== id); Object.values(L.days).forEach(d => { d[me.edge] = d[me.edge].filter(x => x !== id); });
     if (!D) L.off.push(id); else D[me.edge].splice(to.room === "a" ? 0 : 1, 0, id);
+    return agTidy(L, ctx);
+  }
+  if (me && me.lead && D && !(to.cell && to.idx === 0)) { // 固定第一場的：拖到哪一天，就放在那一天最前面
+    Object.values(L.days).forEach(d => d.rows.forEach(r => { if (r.t === "s") { r.a = r.a.filter(x => x !== id); r.b = r.b.filter(x => x !== id); } }));
+    D.rows.unshift({ t: "s", a: [], b: [], [to.room]: [id] });
     return agTidy(L, ctx);
   }
   if (id.startsWith("brk:")) { // break 只能在同一天裡移動
@@ -1208,7 +1220,7 @@ function renderBoard() {
   const card = (i, from, day) => {
     const off = day && i.slot !== "any" && i.slot !== day ? `<div class="agi want">希望時段是${SLOT_TXT[i.slot] || ""}</div>` : !day && i.slot !== "any" ? `<div class="agi">希望${SLOT_TXT[i.slot] || ""}</div>` : "";
     return `<div class="bcard${i.edge ? " edge" : ""}" data-sid="${esc(i.id)}" style="min-height:${Math.round(i.dur * 1.5)}px">${grip(i.id, i.title)}
-      <div class="btime">${from == null ? "" : hm(from) + "–" + hm(from + i.dur) + "，"}${agLen(i)}</div>${agOpen(i, i.edge && AG_EL[i.edge] + (day ? "" : "：" + esc(i.title)))}<div class="agi">${agTags(i)}${i.stars ? " ⭐ " + i.stars : ""}</div>${agPpl(i)}${off}</div>`;
+      <div class="btime">${from == null ? "" : hm(from) + "–" + hm(from + i.dur) + "，"}${agLen(i)}</div>${agOpen(i, i.edge && AG_EL[i.edge] + (day ? "" : "：" + esc(i.title)))}<div class="agi">${agTags(i)}${i.stars ? " ⭐ " + i.stars : ""}</div>${agPpl(i)}${i.lead ? `<div class="agi want">📌 固定當天第一場</div>` : ""}${off}</div>`;
   };
   const row = (x, day) => {
     const n = x.to - x.from, tm = `<div class="btm">${hm(x.from)}</div>`, at = `data-idx="${x.idx}" data-kind="${x.type}"`, cl = "brow" + (x.late ? " late" : "");
@@ -1224,7 +1236,7 @@ function renderBoard() {
   };
   const starts = d => { const o = [...new Set([d.day.start, d.day.start + 15, d.day.latest, d.start])].sort((a, b) => a - b);
     return can ? `<label class="agi">開始 <select data-agstart="${d.day.key}">${o.map(m => `<option value="${m}"${m === d.start ? " selected" : ""}>${hm(m)}</option>`).join("")}</select></label>` : ""; };
-  $("#boardLead").textContent = can ? "按住 session 拖拉：上下移動會改順序，拖到另一間會議室就會同時進行。Opening 固定在當天最前面，Closing 固定在最後面。時間會自動重算，改完馬上存檔，大家看到的也會更新。"
+  $("#boardLead").textContent = can ? "按住 session 拖拉：上下移動會改順序，拖到另一間會議室就會同時進行。Opening 固定在當天最前面，Closing 固定在最後面；標 📌 的固定是當天第一場。時間會自動重算，改完馬上存檔，大家看到的也會更新。"
     : "🔒 Agenda 已鎖定，只有 Carson 可以調整。點 session 名稱可以看內容；想改自己的 session，請到活動 idea 頁調整時長或時段。";
   $("#boardBar").innerHTML = `<span class="tag${sv ? " acc" : ""}">${agMode()}</span>`
     + (can ? `<button class="btn sm ghost" type="button" data-act="agundo"${agUndo.length ? "" : " disabled"}>復原上一步</button>${sv ? `<button class="btn sm ghost" type="button" data-act="agauto">重新自動排</button>` : ""}` : "");
@@ -1246,7 +1258,17 @@ function agApply(id, to) {
 }
 
 /* 拖拉：滑鼠按住整張卡片，觸控按住 ⠿ */
-const agHit = (x, y, id) => { // 游標在哪裡 → 會放到哪裡
+const agHit = (x, y, id) => {
+  const to = agHit0(x, y, id), R = agNow(), me = R.by.get(id); if (!to || to.pool || to.edge) return to;
+  const first = $(`#board .bday[data-day=${to.day}] .brow[data-idx="0"]:not([data-kind=open])`), fr = first && first.getBoundingClientRect();
+  if (me && me.lead) return to.cell && to.idx === 0 ? to : { day: to.day, idx: 0, room: to.room, cell: false, line: fr ? fr.top - 3 : 0 };
+  const r0 = R.layout.days[to.day].rows[0]; // 別的 session 不能插到固定第一場的前面
+  if (!to.cell && to.idx === 0 && r0 && r0.t === "s" && [...r0.a, ...r0.b].some(k => k !== id && R.by.get(k).lead)) {
+    const el = $(`#board .bday[data-day=${to.day}] .brow[data-kind=block][data-idx="0"]`); return { ...to, idx: 1, line: el.getBoundingClientRect().bottom + 3 };
+  }
+  return to;
+};
+const agHit0 = (x, y, id) => { // 游標在哪裡 → 會放到哪裡
   const inR = (r, m = 0) => x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m, brk = id.startsWith("brk:");
   const pool = $("#board .bpool"); if (pool && inR(pool.getBoundingClientRect())) return brk ? null : { pool: true, el: pool };
   const day = [...document.querySelectorAll("#board .bday")].find(d => inR(d.getBoundingClientRect(), 8)); if (!day || (brk && id !== "brk:" + day.dataset.day)) return null;
