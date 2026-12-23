@@ -227,11 +227,18 @@ main.wide{max-width:1320px}
 .bghost b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .gtip{color:#a6460b;font-weight:700;font-size:12px;margin-top:3px}
 body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.loadbox{text-align:center;padding:44px 20px;margin-top:10px}
+.loadbox p{margin:6px 0 14px}
+.spin{width:30px;height:30px;margin:0 auto 14px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--teal);animation:spin 1s linear infinite}
+.loadbox.bad .spin{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+body:not(.loading) #loading{display:none}
+body.loading main>section,body.loading nav.tabs .n{display:none!important}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
 #toast.show{opacity:1}
 </style>
 </head>
-<body>
+<body class="loading">
 
 <!-- ================= LOGIN ================= -->
 <div id="login">
@@ -265,11 +272,13 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit
       <button role="tab" data-tab="dates">日期<span class="n" id="nDates">0</span></button>
       <button role="tab" data-tab="ideas">活動 idea<span class="n" id="nIdeas">0</span><span class="n alert" id="nTodo" hidden></span></button>
       <button role="tab" data-tab="agenda">Agenda<span class="n alert" id="nPool" hidden></span></button>
+      <button role="tab" data-tab="names" id="tabNames" hidden>Names</button>
     </nav>
   </header>
 
   <main>
     <div id="banner"></div>
+    <div id="loading" class="card loadbox" role="status"><div class="spin"></div><b>連線中，正在載入大家的資料…</b><p class="meta">載入完成前不會顯示內容，資料沒有不見。</p><button class="btn sm ghost" type="button" id="reloadBtn" hidden>重新整理</button></div>
 
     <!-- OVERVIEW -->
     <section id="tab-overview">
@@ -333,8 +342,12 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit
       <div class="grid" id="dateSuggest"></div>
     </section>
 
-    <!-- NAMES（只用網址 #names 進入，不在分頁列） -->
+    <!-- NAMES（只有用 Carson 登入才看得到） -->
     <section id="tab-names" hidden>
+      <h2>備份</h2>
+      <p class="lead">把飯店、日期、idea、講者推薦、tag、名字和 Agenda 排法存成一個檔案，直接存進你選的資料夾。第一次按會請你選資料夾，之後會記住。</p>
+      <div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="backup" type="button">立即備份</button><button class="btn sm ghost" data-act="backupdir" type="button">更換資料夾</button></div>
+      <p class="meta" id="backupMsg" style="margin:0 0 22px" role="status"></p>
       <h2>名字對照</h2>
       <p class="lead">同一個人可能用了不同名字（例如登入用「Carson Lee」，別人 tag 時寫「Carson」）。把別名連到正式名字後，tag 通知、投票人數、自己的刪除權限都會合併計算。資料不會被改寫，隨時可以解除連結。</p>
       <div class="row" style="margin-bottom:14px"><button class="btn sm" data-act="csv" type="button">下載名字清單（CSV）</button><button class="btn sm ghost" data-act="ideacsv" type="button">下載 idea 清單（CSV，排 agenda 用）</button><span class="meta" id="namesMeta"></span></div>
@@ -440,7 +453,7 @@ function localStore() {
   addEventListener("storage", e => { if (e.key === KEY) { load(); Object.keys(subs).forEach(emit); } });
   return {
     mode: "demo",
-    sub(col, cb) { (subs[col] = subs[col] || []).push(cb); setTimeout(() => emit(col)); },
+    sub(col, cb) { (subs[col] = subs[col] || []).push(cb); setTimeout(() => { net(col, true); emit(col); }); },
     async add(col, v) { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); (data[col] = data[col] || {})[id] = v; save(); emit(col); return id; },
     async put(col, id, v) { (data[col] = data[col] || {})[id] = v; save(); emit(col); },
     async del(col, id) { if (data[col]) delete data[col][id]; save(); emit(col); }
@@ -453,9 +466,11 @@ async function cloudStore() {
   const db = fs.getFirestore(appMod.initializeApp(FIREBASE_CONFIG));
   return {
     mode: "cloud",
-    sub(col, cb) { fs.onSnapshot(fs.collection(db, P + col),
-      s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))),
-      e => showBanner("err", "讀取雲端資料失敗：" + e.message + "（請確認 Firestore 規則已發布，或公司網路是否擋住 Firebase）")); },
+    sub(col, cb) { fs.onSnapshot(fs.collection(db, P + col), { includeMetadataChanges: true },
+      s => { // 連不上時 Firestore 會先給一份空的本機資料（fromCache），那不是真的資料
+        const first = !NET.ready.has(col); net(col, !s.metadata.fromCache);
+        if (NET.ready.has(col) && (first || s.docChanges().length)) cb(s.docs.map(d => ({ id: d.id, ...d.data() }))); },
+      e => { loadFail(e.message); showBanner("err", "讀取雲端資料失敗：" + e.message + "（請確認 Firestore 規則已發布，或公司網路是否擋住 Firebase）"); }); },
     async add(col, v) { return (await fs.addDoc(fs.collection(db, P + col), v)).id; },
     put(col, id, v) { return fs.setDoc(fs.doc(db, P + col, id), v); },
     del(col, id) { return fs.deleteDoc(fs.doc(db, P + col, id)); }
@@ -463,10 +478,32 @@ async function cloudStore() {
 }
 function showBanner(kind, msg) { $("#banner").innerHTML = `<div class="banner ${kind}">${esc(msg)}</div>`; }
 
+/* ---------- 連線狀態：每個資料表都從雲端讀到之後，才顯示內容 ---------- */
+const COLS = ["hotels", "dates", "ideas", "people", "votes", "users", "tags", "aliases"];
+const NET = { ready: new Set(), off: new Set(), lost: 0 };
+const loaded = () => NET.ready.size === COLS.length;
+function net(col, fromServer) {
+  if (fromServer) { NET.ready.add(col); NET.off.delete(col); } else if (NET.ready.has(col)) NET.off.add(col);
+  if (loaded()) document.body.classList.remove("loading");
+  clearTimeout(NET.lost); const ln = $("#banner .lost");
+  if (!NET.off.size) { if (ln) $("#banner").innerHTML = ""; }
+  else NET.lost = setTimeout(() => { $("#banner").innerHTML = `<div class="banner err lost">網路中斷，正在重新連線。現在看到的可能不是最新資料，新填的內容會等連上後才送出，請先不要關掉頁面。</div>`; }, 4000);
+}
+function loadFail(why) {
+  if (loaded()) return; const b = $("#loading"); b.classList.add("bad");
+  b.querySelector("b").textContent = "還沒連上資料庫"; b.querySelector("p").textContent = "資料還在雲端，沒有不見。請重新整理，或換個網路（例如手機熱點）再試。" + (why ? "（" + why + "）" : "");
+  $("#reloadBtn").hidden = false;
+}
+$("#reloadBtn").addEventListener("click", () => location.reload());
+setTimeout(loadFail, 12000);
+
 let store;
 if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
-  try { store = await cloudStore(); }
-  catch (e) { store = localStore(); showBanner("err", "連不上 Firebase（" + e.message + "），目前改為示範模式：資料只存在這台瀏覽器，別人看不到。"); }
+  try { store = await Promise.race([cloudStore(), new Promise((_, no) => setTimeout(() => no(new Error("連線逾時")), 15000))]); }
+  catch (e) { // 不改用示範模式，免得同事填了卻沒有存到雲端
+    const no = async () => { throw new Error("還沒連上資料庫"); };
+    store = { mode: "failed", sub() {}, add: no, put: no, del: no }; loadFail(e.message);
+  }
 } else {
   store = localStore();
   showBanner("demo", "示範模式：尚未設定 Firebase，資料只存在這台瀏覽器，別人看不到。設定好之後就會自動變成多人共用。");
@@ -502,6 +539,7 @@ $("#switchBtn").addEventListener("click", () => { lsSet("bs27_me", null); me = n
 
 /* ---------- 分頁 ---------- */
 function showTab(t) {
+  if (t === "names" && !agCan()) t = "overview"; // Names 只給 Carson
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "tab-" + t);
   $("main").classList.toggle("wide", t === "agenda");
@@ -775,6 +813,9 @@ document.addEventListener("click", safe(async e => {
     if (!confirm("要重新自動排嗎？目前手動調整的結果會被取代（可以按「復原上一步」救回來）。")) return;
     agUndo.push(agSnap()); await agStore(null); renderBoard(); toast("已重新自動排"); return;
   }
+  if (["backup", "backupdir", "csv", "ideacsv", "quicklink", "unlink"].includes(b.dataset.act) && !agCan()) return;
+  if (b.dataset.act === "backup") return backupNow(false);
+  if (b.dataset.act === "backupdir") return backupNow(true);
   if (b.dataset.act === "csv") return downloadCsv();
   if (b.dataset.act === "ideacsv") return downloadIdeasCsv();
   if (b.dataset.act === "bfilter") { brandFilter = b.value; renderIdeas(); return; }
@@ -805,6 +846,36 @@ document.addEventListener("click", safe(async e => {
   }
 }));
 
+/* ---------- 備份：直接寫進選好的資料夾（Mac 上的 Chrome / Edge） ---------- */
+const idb = (mode, fn) => new Promise((ok, no) => {
+  const o = indexedDB.open("bs27_backup", 1); o.onupgradeneeded = () => o.result.createObjectStore("kv"); o.onerror = () => no(o.error);
+  o.onsuccess = () => { const t = o.result.transaction("kv", mode), r = fn(t.objectStore("kv")); t.oncomplete = () => { ok(r.result); o.result.close(); }; t.onerror = () => no(t.error); };
+});
+function backupText() {
+  const data = {}; COLS.forEach(c => data[c] = [...S[c]].sort((a, b) => a.id < b.id ? -1 : 1).map(({ id, ...r }) => ({ id, ...Object.fromEntries(Object.keys(r).sort().map(k => [k, r[k]])) })));
+  return JSON.stringify({ app: "WinTogether", format: 1, project: FIREBASE_CONFIG.projectId, prefix: P, exportedAt: new Date().toISOString(), counts: Object.fromEntries(COLS.map(c => [c, data[c].length])), data }, null, 1) + "\n";
+}
+async function backupNow(change) {
+  const msg = t => $("#backupMsg").textContent = t;
+  if (!window.showDirectoryPicker) return msg("這個瀏覽器不能直接存進資料夾，請在 MacBook 上用 Chrome 或 Edge 打開這一頁。");
+  if (!loaded() || NET.off.size) return msg("還沒連上資料庫，先不備份，以免存到不完整的資料。");
+  try {
+    let dir = change ? null : await idb("readonly", s => s.get("dir"));
+    if (dir && await dir.queryPermission({ mode: "readwrite" }) !== "granted" && await dir.requestPermission({ mode: "readwrite" }) !== "granted") return msg("沒有資料夾的寫入權限，這次沒有備份。");
+    if (!dir) { dir = await window.showDirectoryPicker({ id: "wt-backup", mode: "readwrite", startIn: "documents" }); await idb("readwrite", s => s.put(dir, "dir")); }
+    const d = new Date(), pre = `${d.getFullYear()}-${d.toLocaleString("en", { month: "short" })}-${String(d.getDate()).padStart(2, "0")}-V`;
+    let v = 0; for await (const n of dir.keys()) { const m = n.startsWith(pre) && n.match(/-V(\d+)_WinTogether_backup\.json$/); if (m) v = Math.max(v, +m[1]); }
+    const name = `${pre}${v + 1}_WinTogether_backup.json`, text = backupText();
+    const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable(); await w.write(text); await w.close();
+    if (await (await fh.getFile()).text() !== text) throw new Error("寫入後核對不一致");
+    msg(`已備份到「${dir.name}」：${name}（${d.toLocaleTimeString("zh-TW", { hour12: false })}，idea ${S.ideas.length}、推薦 ${S.people.length}、投票 ${S.votes.length}）`); toast("備份完成");
+  } catch (e) {
+    if (e.name === "AbortError") return msg("已取消，沒有備份。");
+    if (e.name === "NotFoundError") { await idb("readwrite", s => s.delete("dir")); return msg("找不到原本的資料夾，請再按一次「立即備份」重新選擇。"); }
+    msg("備份失敗：" + (e.message || e));
+  }
+}
+
 /* ---------- 名字對照 ---------- */
 function allNames() {
   const m = new Map();
@@ -828,6 +899,7 @@ function suggestFor(o, list) {
   return c ? c.name : "";
 }
 function renderNames() {
+  if (!agCan()) { $("#namesTable").innerHTML = $("#allNameList").innerHTML = ""; return; }
   const list = allNames();
   const linkOf = n => S.aliases.find(x => eq(x.alias, n));
   // 沒登入過但被 tag 的名字排最前面（最可能是對不上的名字）
@@ -850,6 +922,7 @@ function renderNames() {
     }).join("") : `<tr><td colspan="7" class="empty">還沒有任何名字。</td></tr>`);
 }
 const linkName = safe(async (alias, to) => {
+  if (!agCan()) return;
   to = cleanName(to);
   if (!to || eq(alias, to)) { toast("請選一個不同的名字"); return; }
   if (same(to, alias) || eq(canon(to), alias)) { toast("這樣會形成循環連結"); return; }
@@ -1305,6 +1378,8 @@ function renderOverview() {
 /* ---------- 渲染 ---------- */
 function renderAll() {
   if (!me) return;
+  $("#tabNames").hidden = !agCan(); if (!agCan() && !$("#tab-names").hidden) showTab("overview");
+  if (!loaded()) return; // 還沒載入完，不顯示 0
   $("#nHotels").textContent = HOTELS.length + S.hotels.length;
   $("#nDates").textContent = 1 + S.dates.length;
   $("#nIdeas").textContent = S.ideas.length;
@@ -1319,10 +1394,11 @@ setInterval(renderAll, 60000); // 更新「幾分鐘前」
 
 /* ---------- 啟動 ---------- */
 const startTab = (location.hash || "").slice(1);
+const saved = lsGet("bs27_me");
+if (saved) enter(saved);
 showTab(["overview", "hotels", "dates", "ideas", "agenda", "names"].includes(startTab) ? startTab : "overview");
 addEventListener("hashchange", () => { const t = location.hash.slice(1); if (["overview", "hotels", "dates", "ideas", "agenda", "names"].includes(t)) showTab(t); });
-const saved = lsGet("bs27_me");
-if (saved) enter(saved); else $("#nameIn").focus();
+if (!saved) $("#nameIn").focus();
 </script>
 </body>
 </html>
